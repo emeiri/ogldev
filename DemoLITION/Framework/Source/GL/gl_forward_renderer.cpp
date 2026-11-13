@@ -1026,11 +1026,19 @@ void ForwardRenderer::HDRPassCPU(float& AvgLogLum, float& Exposure)
 
 void ForwardRenderer::ExplosionPass(GLScene* pScene)
 {
- /*   if (pScene->GetConfig()->IsExplosionEnabled()) {
-        m_explosionTech.Enable();
-        m_explosionTech.SetTime((float)pScene->GetTotalRuntime());
-        RenderEntireRenderList(pScene->GetRenderList());
-    }*/
+    GLModel* pExplosionModel = (GLModel*)m_pRenderingSystemGL->GetModel("cube");
+
+    CoreSceneObject ExplosionSceneObject;
+    ExplosionSceneObject.SetModel(pExplosionModel);
+    m_pCurSceneObject = &ExplosionSceneObject;
+
+    StartRenderWithForwardLighting(pScene, pExplosionModel, 0.0);
+
+    for (const Explosion& e : pScene->GetExplosions()) {
+        RenderWithForwardLighting(pScene, &ExplosionSceneObject, 0.0f);
+    }
+
+    m_pCurSceneObject = NULL;
 }
 
 
