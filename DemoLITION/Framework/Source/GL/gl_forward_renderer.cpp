@@ -694,6 +694,8 @@ void ForwardRenderer::PickingRenderScene(GLScene* pScene)
         m_pCurSceneObject = *it;
         RenderSingleObject(m_pCurSceneObject);
     }
+
+    m_pCurSceneObject = NULL;
 }
 
 
@@ -884,6 +886,8 @@ void ForwardRenderer::RenderEntireRenderList(const std::list<CoreSceneObject*>& 
         m_pCurSceneObject = *it;
         RenderSingleObject(m_pCurSceneObject);
     }
+
+    m_pCurSceneObject = NULL;
 }
 
 
@@ -1070,6 +1074,8 @@ void ForwardRenderer::RenderObjectList(GLScene* pScene, double TotalRuntime)
         }
         RenderWithForwardLighting(pScene, m_pCurSceneObject, TotalRuntime);
     }
+
+    m_pCurSceneObject = NULL;
 }
 
 
