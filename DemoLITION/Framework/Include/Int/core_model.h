@@ -33,13 +33,13 @@
 class DemolitionRenderCallbacks
 {
 public:
-    virtual void DrawStart_CB(uint DrawIndex) = 0;
+    virtual void DrawStart_CB(uint DrawIndex) {};
 
-    virtual void ControlSpecularExponent_CB(bool IsEnabled) = 0;
+    virtual void ControlSpecularExponent_CB(bool IsEnabled) {};
 
-    virtual void SetMaterial_CB(const CoreMaterial& material) = 0;
+    virtual void SetMaterial_CB(const CoreMaterial& material) {};
 
-    virtual void SetWorldMatrix_CB(const Matrix4f& World) = 0;
+    virtual void SetWorldMatrix_CB(const Matrix4f& World) {};
 };
 
 
