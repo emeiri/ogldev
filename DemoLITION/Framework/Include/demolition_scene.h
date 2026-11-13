@@ -149,7 +149,7 @@ struct ModelLoadFlags {
 
 
 struct ExplosionConfig {
-    int m_numSteps = 0;
+    int m_numSteps = 64;
     bool m_isHeatMap = false;
     bool m_isShadowsEnabled = false;
 };
@@ -370,8 +370,8 @@ enum EXPLOSION_SHAPE {
 
 struct Explosion {
     glm::vec3 m_pos = glm::vec3(0.0f);
-    float m_radius = 0.0f;
-    float m_displacement = 0.0f;
+    float m_radius = 1.0f;
+    float m_displacement = 1.0f;
     float m_noiseScale = 0.0f;
     float m_speed = 0.0f;
     float m_age = 0.0f;

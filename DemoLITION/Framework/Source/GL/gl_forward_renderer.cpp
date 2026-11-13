@@ -420,7 +420,10 @@ void ForwardRenderer::Render(void* pWindow, GLScene* pScene, GameCallbacks* pGam
         return;
     }
 
-    if (pScene->GetRenderList().size() == 0) {
+    bool NoExplosions = (pScene->GetExplosions().size() == 0);
+    bool NoRenderList = (pScene->GetRenderList().size() == 0);
+
+    if (NoExplosions && NoRenderList) {
         HandleEmptyRenderList(pScene);        
     } else {
         ExecuteRenderGraph(pScene, pWindow,TotalRuntime);
@@ -1026,6 +1029,10 @@ void ForwardRenderer::HDRPassCPU(float& AvgLogLum, float& Exposure)
 
 void ForwardRenderer::ExplosionPass(GLScene* pScene)
 {
+    if (pScene->GetExplosions().size() == 0) {
+        return;
+    }
+
     GLModel* pExplosionModel = (GLModel*)m_pRenderingSystemGL->GetModel("cube");
 
     CoreSceneObject ExplosionSceneObject;
@@ -1035,6 +1042,8 @@ void ForwardRenderer::ExplosionPass(GLScene* pScene)
     StartRenderWithForwardLighting(pScene, pExplosionModel, 0.0);
 
     for (const Explosion& e : pScene->GetExplosions()) {
+        ExplosionSceneObject.SetPosition(Vector3f(e.m_pos));
+        ExplosionSceneObject.SetScale(Vector3f(e.m_radius + e.m_displacement));
         RenderWithForwardLighting(pScene, &ExplosionSceneObject, 0.0f);
     }
 
@@ -1141,7 +1150,8 @@ void ForwardRenderer::RenderWithForwardLighting(GLScene* pScene, CoreSceneObject
     const Vector4f& FlatColor = m_pCurSceneObject->GetFlatColor();
 
     if (FlatColor.x == -1.0f) {
-        m_pCurLightingTech->SetColorMod(Vector4f(pSceneObject->GetColorMod(), 1.0f));            
+        m_pCurLightingTech->SetColorMod(Vector4f(pSceneObject->GetColorMod(), 1.0f));
+        m_pCurLightingTech->SetColorAdd(Vector4f(0.0f));
     } else {
         m_pCurLightingTech->SetColorMod(Vector4f(0.0f));
         m_pCurLightingTech->SetColorAdd(FlatColor);
