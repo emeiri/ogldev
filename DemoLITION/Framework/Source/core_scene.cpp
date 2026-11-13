@@ -358,6 +358,8 @@ void CoreScene::StartSceneGUI(const char* pTitle)
     HDRAndToneMappingGUI();
 
     TerrainGUI();
+
+    ExplosionGUI();
 }
 
 
@@ -593,6 +595,18 @@ void CoreScene::TerrainGUI()
 
             ImGui::TreePop();
         }
+    }
+}
+
+
+void CoreScene::ExplosionGUI()
+{
+    if (ImGui::TreeNode("Explosion")) {
+        ExplosionConfig& explosionConfig = m_config.GetExplosionConfig();
+        ImGui::SliderInt("Num Steps", &explosionConfig.m_numSteps, 0, 100);
+        ImGui::Checkbox("Heat Map", &explosionConfig.m_isHeatMap);
+        ImGui::Checkbox("Shadows Enabled", &explosionConfig.m_isShadowsEnabled);
+        ImGui::TreePop();
     }
 }
 

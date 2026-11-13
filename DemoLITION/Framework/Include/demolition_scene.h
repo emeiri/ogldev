@@ -148,6 +148,12 @@ struct ModelLoadFlags {
 };
 
 
+struct ExplosionConfig {
+    int m_numSteps = 0;
+    bool m_isHeatMap = false;
+    bool m_isShadowsEnabled = false;
+};
+
 class SceneConfig
 {
 public:
@@ -295,6 +301,8 @@ public:
     void SetTerrainRenderMode(TERRAIN_RENDER_MODE Mode) { m_terrainRenderMode = Mode; }
     TERRAIN_RENDER_MODE GetTerrainRenderMode() const { return m_terrainRenderMode; }
 
+    ExplosionConfig& GetExplosionConfig() { return m_explosionConfig; }
+
     Texture* pBRDF_LUT = NULL;      // TODO: should be in the material - for some reason crashes...
 
 private:
@@ -342,6 +350,7 @@ private:
         float m_ambientFactor = 0.2f;
     } m_terrain;
     TERRAIN_RENDER_MODE m_terrainRenderMode = TERRAIN_RENDER_MODE_FULL;
+    ExplosionConfig m_explosionConfig;
 };
 
 
@@ -354,6 +363,21 @@ struct InputState {
     Key Keys[KEY_LAST];
 };
 
+enum EXPLOSION_SHAPE {
+    EXPLOSION_SHAPE_SPHERE = 0,
+    EXPLOSION_SHAPE_CUBE = 1
+};
+
+struct Explosion {
+    glm::vec3 m_pos = glm::vec3(0.0f);
+    float m_radius = 0.0f;
+    float m_displacement = 0.0f;
+    float m_noiseScale = 0.0f;
+    float m_speed = 0.0f;
+    float m_age = 0.0f;
+    EXPLOSION_SHAPE m_shape = EXPLOSION_SHAPE_SPHERE;
+    int m_gradientTex = -1;
+};
 
 class Scene {
 public:
@@ -397,6 +421,8 @@ public:
 
     std::vector<DirectionalLight>& GetDirLights() { return m_dirLights; }
 
+    std::vector<Explosion>& GetExplosions() { return m_explosions; }
+
     void SetClearColor(const Vector4f& Color) { m_clearColor = Color; m_clearFrame = true; }
 
     void DisableClear() { m_clearFrame = false;  }   
@@ -408,4 +434,7 @@ protected:
     std::vector<PointLight> m_pointLights;
     std::vector<SpotLight> m_spotLights;
     std::vector<DirectionalLight> m_dirLights;
+    std::vector<Explosion> m_explosions;
 };
+
+

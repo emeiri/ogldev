@@ -1,0 +1,82 @@
+/*
+
+        Copyright 2026 Etay Meiri
+
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+    Tutorial 68 - Volumetric Explosions
+*/
+
+#include <stdio.h>
+#include <string.h>
+#include <math.h>
+
+#include "demolition.h"
+#include "demolition_base_gl_app.h"
+
+#define WINDOW_WIDTH  2560
+#define WINDOW_HEIGHT 1440
+
+
+class VolumetricExplosions : public BaseGLApp {
+public:
+    VolumetricExplosions() : BaseGLApp(WINDOW_WIDTH, WINDOW_HEIGHT, "Tutorial 68 - Volumetric Explosions")
+    {
+    }
+
+    ~VolumetricExplosions() {}
+
+
+    void Start()
+    {
+        m_pScene = m_pRenderingSystem->CreateDefaultScene();
+        m_pScene->SetClearColor(Vector4f(0.0f, 1.0f, 0.0f, 1.0f));
+
+        m_pScene->GetConfig()->ControlHDR(true);
+        m_pScene->GetConfig()->ControlBloom(true);
+
+        Explosion explosion;
+        m_pScene->GetExplosions().push_back(explosion);
+
+        m_pRenderingSystem->SetScene(m_pScene);
+
+        m_pRenderingSystem->Execute();
+    }
+
+
+    void OnFrame(double DeltaTime)
+    {
+    }
+
+
+protected:
+    void OnFrameGUI()
+    {
+        m_pScene->StartSceneGUI("Tutorial 68 - Volumetric Explosions");
+        m_pScene->EndSceneGUI();
+    }
+
+
+private:
+
+    Scene* m_pScene = NULL;
+};
+
+
+
+int main(int argc, char* arg[])
+{
+    VolumetricExplosions demo;
+    demo.Start();
+}

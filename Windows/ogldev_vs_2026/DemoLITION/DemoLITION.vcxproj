@@ -194,6 +194,7 @@
     <ClInclude Include="..\..\..\DemoLITION\Framework\Include\GL\gl_bright_filter_technique.h" />
     <ClInclude Include="..\..\..\DemoLITION\Framework\Include\GL\gl_buffer.h" />
     <ClInclude Include="..\..\..\DemoLITION\Framework\Include\GL\gl_engine_common.h" />
+    <ClInclude Include="..\..\..\DemoLITION\Framework\Include\GL\gl_explosion_technique.h" />
     <ClInclude Include="..\..\..\DemoLITION\Framework\Include\GL\gl_forward_lighting.h" />
     <ClInclude Include="..\..\..\DemoLITION\Framework\Include\GL\gl_forward_renderer.h" />
     <ClInclude Include="..\..\..\DemoLITION\Framework\Include\GL\gl_forward_skinning.h" />
@@ -266,6 +267,7 @@
     <ClCompile Include="..\..\..\DemoLITION\Framework\Source\GL\gl_bright_filter_technique.cpp" />
     <ClCompile Include="..\..\..\DemoLITION\Framework\Source\GL\gl_buffer.cpp" />
     <ClCompile Include="..\..\..\DemoLITION\Framework\Source\GL\gl_combine_ssao_technique.cpp" />
+    <ClCompile Include="..\..\..\DemoLITION\Framework\Source\GL\gl_explosion_technique.cpp" />
     <ClCompile Include="..\..\..\DemoLITION\Framework\Source\GL\gl_forward_lighting.cpp" />
     <ClCompile Include="..\..\..\DemoLITION\Framework\Source\GL\gl_forward_renderer.cpp" />
     <ClCompile Include="..\..\..\DemoLITION\Framework\Source\GL\gl_forward_skinning.cpp" />
@@ -297,6 +299,8 @@
     <None Include="..\..\..\DemoLITION\Framework\Shaders\GL\blur_filter1.fs" />
     <None Include="..\..\..\DemoLITION\Framework\Shaders\GL\blur_filter2.fs" />
     <None Include="..\..\..\DemoLITION\Framework\Shaders\GL\bright_filter.fs" />
+    <None Include="..\..\..\DemoLITION\Framework\Shaders\GL\explosion.fs" />
+    <None Include="..\..\..\DemoLITION\Framework\Shaders\GL\explosion.vs" />
     <None Include="..\..\..\DemoLITION\Framework\Shaders\GL\flat_color.fs" />
     <None Include="..\..\..\DemoLITION\Framework\Shaders\GL\flat_color.vs" />
     <None Include="..\..\..\DemoLITION\Framework\Shaders\GL\forward_lighting.fs" />

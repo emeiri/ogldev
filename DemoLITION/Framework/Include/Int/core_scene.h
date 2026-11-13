@@ -79,6 +79,8 @@ public:
 
     void TerrainGui();
 
+    void ExplosionGUI();
+
     virtual void EndSceneGUI();
 
     virtual const InputState& GetInputState() { return m_inputState; }

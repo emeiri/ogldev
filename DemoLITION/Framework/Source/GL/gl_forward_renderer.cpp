@@ -447,6 +447,8 @@ void ForwardRenderer::ExecuteRenderGraph(GLScene* pScene, void* pWindow, double 
 
     LightingPass(pScene, TotalRuntime);
 
+    ExplosionPass(pScene);
+
     PostProcessPass(pScene);
 };
 
@@ -1015,6 +1017,16 @@ void ForwardRenderer::HDRPassCPU(float& AvgLogLum, float& Exposure)
     AvgLogLum = expf(AvgLogLum);
    
     Exposure = 0.18f / AvgLogLum;
+}
+
+
+void ForwardRenderer::ExplosionPass(GLScene* pScene)
+{
+ /*   if (pScene->GetConfig()->IsExplosionEnabled()) {
+        m_explosionTech.Enable();
+        m_explosionTech.SetTime((float)pScene->GetTotalRuntime());
+        RenderEntireRenderList(pScene->GetRenderList());
+    }*/
 }
 
 
