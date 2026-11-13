@@ -20,7 +20,7 @@
 
 BaseGLApp::BaseGLApp(int WindowWidth, int WindowHeight, const char* pWindowName)
 {
-    bool LoadBasicShapes = false;
+    bool LoadBasicShapes = true;
     m_pRenderingSystem = RenderingSystem::CreateRenderingSystem(RENDERING_SYSTEM_GL, this, LoadBasicShapes);
     m_pWindow = (GLFWwindow*)m_pRenderingSystem->CreateWindow(WindowWidth, WindowHeight, pWindowName);
     InitGUI();
