@@ -423,15 +423,7 @@ void ForwardRenderer::Render(void* pWindow, GLScene* pScene, GameCallbacks* pGam
     if (pScene->GetRenderList().size() == 0) {
         HandleEmptyRenderList(pScene);        
     } else {
-
-        if (pScene->GetConfig()->IsPickingEnabled()) {
-            PickingPass(pWindow, pScene);
-            // The render loop may be called multiple time before picking
-            // is again disabled so we do it explicitly
-            pScene->GetConfig()->ControlPicking(false);
-        }
-
-        ExecuteRenderGraph(pScene, TotalRuntime);
+        ExecuteRenderGraph(pScene, pWindow,TotalRuntime);
     }
 
     pGameCallbacks->OnFrameEnd();
@@ -440,8 +432,15 @@ void ForwardRenderer::Render(void* pWindow, GLScene* pScene, GameCallbacks* pGam
 }
 
 
-void ForwardRenderer::ExecuteRenderGraph(GLScene* pScene, double TotalRuntime)
+void ForwardRenderer::ExecuteRenderGraph(GLScene* pScene, void* pWindow, double TotalRuntime)
 {
+    if (pScene->GetConfig()->IsPickingEnabled()) {
+        PickingPass(pWindow, pScene);
+        // The render loop may be called multiple time before picking
+        // is again disabled so we do it explicitly
+        pScene->GetConfig()->ControlPicking(false);
+    }
+
     PrePass(pScene);
 
     ShadowMapPass(pScene);
