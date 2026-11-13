@@ -171,7 +171,7 @@ private:
     void BindShadowMaps();
     void RenderObjectList(GLScene* pScene, double TotalRuntime);
     void RenderWithForwardLighting(GLScene* pScene, CoreSceneObject* pSceneObject, double TotalRuntime);
-    void StartRenderWithForwardLighting(GLScene* pScene, CoreSceneObject* pSceneObject, double TotalRuntime);
+    void StartRenderWithForwardLighting(GLScene* pScene, CoreModel* pModel, double TotalRuntime);
     void RenderInfiniteGrid(GLScene* pScene);
     void GetWVP(CoreSceneObject* pSceneObject, Matrix4f& WVP);
     void SwitchToLightingTech(LIGHTING_TECHNIQUE Tech);
@@ -195,7 +195,7 @@ private:
     int m_windowHeight = -1;
 
     RENDER_PASS m_curRenderPass = RENDER_PASS_UNINITIALIZED;
-    CoreSceneObject* m_pcurSceneObject = NULL;
+    CoreSceneObject* m_pCurSceneObject = NULL;
 
     RenderingSystemGL* m_pRenderingSystemGL = NULL;    
     GLMCameraFirstPerson* m_pCurCamera = NULL;

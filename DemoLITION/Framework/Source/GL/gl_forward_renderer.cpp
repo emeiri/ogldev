@@ -691,8 +691,8 @@ void ForwardRenderer::PickingRenderScene(GLScene* pScene)
         int ObjectIndex = (*it)->GetId() + 1;  // Background is zero, the real objects start at 1
         m_pickingTech.SetObjectIndex(ObjectIndex);
 
-        m_pcurSceneObject = *it;
-        RenderSingleObject(m_pcurSceneObject);
+        m_pCurSceneObject = *it;
+        RenderSingleObject(m_pCurSceneObject);
     }
 }
 
@@ -881,8 +881,8 @@ void ForwardRenderer::BlurFilter2Pass(GLScene* pScene)
 void ForwardRenderer::RenderEntireRenderList(const std::list<CoreSceneObject*>& RenderList)
 {
     for (std::list<CoreSceneObject*>::const_iterator it = RenderList.begin(); it != RenderList.end(); it++) {
-        m_pcurSceneObject = *it;
-        RenderSingleObject(m_pcurSceneObject);
+        m_pCurSceneObject = *it;
+        RenderSingleObject(m_pCurSceneObject);
     }
 }
 
@@ -1062,20 +1062,20 @@ void ForwardRenderer::RenderObjectList(GLScene* pScene, double TotalRuntime)
     const std::list<CoreSceneObject*>& RenderList = pScene->GetRenderList();
 
     for (std::list<CoreSceneObject*>::const_iterator it = RenderList.begin(); it != RenderList.end(); it++) {
-        m_pcurSceneObject = *it;
+        m_pCurSceneObject = *it;
 
         if (FirstTimeForwardLighting) {
-            StartRenderWithForwardLighting(pScene, m_pcurSceneObject, TotalRuntime);
+            StartRenderWithForwardLighting(pScene, m_pCurSceneObject->GetModel(), TotalRuntime);
             //  FirstTimeForwardLighting = false; TODO: currently disabled
         }
-        RenderWithForwardLighting(pScene, m_pcurSceneObject, TotalRuntime);
+        RenderWithForwardLighting(pScene, m_pCurSceneObject, TotalRuntime);
     }
 }
 
 
-void ForwardRenderer::StartRenderWithForwardLighting(GLScene* pScene, CoreSceneObject* pSceneObject, double TotalRuntime)
+void ForwardRenderer::StartRenderWithForwardLighting(GLScene* pScene, CoreModel* pModel, double TotalRuntime)
 {
-    LIGHTING_TECHNIQUE LightingTech = GetLightingTech(pScene, pSceneObject->GetModel());
+    LIGHTING_TECHNIQUE LightingTech = GetLightingTech(pScene, pModel);
 
     SwitchToLightingTech(LightingTech);
 
@@ -1124,7 +1124,7 @@ void ForwardRenderer::RenderWithForwardLighting(GLScene* pScene, CoreSceneObject
     m_pCurLightingTech->ControlNormalMap(NormalMapEnabled);
     m_pCurLightingTech->ControlParallaxMap(HeightMapEnabled);
 
-    const Vector4f& FlatColor = m_pcurSceneObject->GetFlatColor();
+    const Vector4f& FlatColor = m_pCurSceneObject->GetFlatColor();
 
     if (FlatColor.x == -1.0f) {
         m_pCurLightingTech->SetColorMod(Vector4f(pSceneObject->GetColorMod(), 1.0f));            
@@ -1147,7 +1147,7 @@ void ForwardRenderer::RenderSingleObject(CoreSceneObject* pSceneObject)
     GLModel* pModel = (GLModel*)pSceneObject->GetModel();
 
     if (UseIndirectRender) {
-        Matrix4f ObjectMatrix = m_pcurSceneObject->GetMatrix();
+        Matrix4f ObjectMatrix = m_pCurSceneObject->GetMatrix();
         glm::mat4 GlobalWorldRotation = m_pCurCamera->GetGlobalWorldRotation();
         ObjectMatrix = ObjectMatrix * Matrix4f(GlobalWorldRotation);
         pModel->RenderIndirect(ObjectMatrix);
@@ -1448,7 +1448,7 @@ void ForwardRenderer::SetWorldMatrix_CB(const Matrix4f& World)
 
 void ForwardRenderer::SetWorldMatrix_CB_ShadowPassDir(const Matrix4f& World)
 {
-    Matrix4f ObjectMatrix = m_pcurSceneObject->GetMatrix();
+    Matrix4f ObjectMatrix = m_pCurSceneObject->GetMatrix();
     glm::mat4 GlobalWorldRotation = m_pCurCamera->GetGlobalWorldRotation();
     Matrix4f WVP = m_lightOrthoProjMatrix * m_lightViewMatrix * ObjectMatrix * World * Matrix4f(GlobalWorldRotation);
     m_shadowMapTech.SetWVP(WVP);
@@ -1458,7 +1458,7 @@ void ForwardRenderer::SetWorldMatrix_CB_ShadowPassDir(const Matrix4f& World)
 void ForwardRenderer::SetWorldMatrix_CB_ShadowPassSpot(const Matrix4f& World)
 {
     glm::mat4 GlobalWorldRotation = m_pCurCamera->GetGlobalWorldRotation();
-    Matrix4f ObjectMatrix = m_pcurSceneObject->GetMatrix();
+    Matrix4f ObjectMatrix = m_pCurSceneObject->GetMatrix();
     /*ObjectMatrix.Print();
     World.Print();
     m_lightViewMatrix.Print();
@@ -1471,7 +1471,7 @@ void ForwardRenderer::SetWorldMatrix_CB_ShadowPassSpot(const Matrix4f& World)
 
 void ForwardRenderer::SetWorldMatrix_CB_ShadowPassPoint(const Matrix4f& World)
 {
-    Matrix4f ObjectMatrix = m_pcurSceneObject->GetMatrix();
+    Matrix4f ObjectMatrix = m_pCurSceneObject->GetMatrix();
     Matrix4f WVP = m_lightPersProjMatrix * m_lightViewMatrix * ObjectMatrix * World;
     m_shadowMapPointLightTech.SetWorld(World);
     m_shadowMapPointLightTech.SetWVP(WVP);
@@ -1491,7 +1491,7 @@ void ForwardRenderer::SetWorldMatrix_CB_LightingPass(const Matrix4f& World)
 {
     // TODO: use GetWVP instead
     glm::mat4 GlobalWorldRotation = m_pCurCamera->GetGlobalWorldRotation();
-    Matrix4f ObjectMatrix = m_pcurSceneObject->GetMatrix();
+    Matrix4f ObjectMatrix = m_pCurSceneObject->GetMatrix();
     Matrix4f FinalWorldMatrix = ObjectMatrix * World * Matrix4f(GlobalWorldRotation);
     m_pCurLightingTech->SetWorldMatrix(FinalWorldMatrix);
 
@@ -1531,7 +1531,7 @@ void ForwardRenderer::SetWorldMatrix_CB_LightingPass(const Matrix4f& World)
 void ForwardRenderer::SetWorldMatrix_CB_NormalPass(const Matrix4f& World)
 {
     // TODO: use GetWVP instead
-    Matrix4f ObjectMatrix = m_pcurSceneObject->GetMatrix();
+    Matrix4f ObjectMatrix = m_pCurSceneObject->GetMatrix();
     glm::mat4 GlobalWorldRotation = m_pCurCamera->GetGlobalWorldRotation();
     Matrix4f FinalWorldMatrix = ObjectMatrix * World * Matrix4f(GlobalWorldRotation);
 
@@ -1556,7 +1556,7 @@ void ForwardRenderer::SetWorldMatrix_CB_GBufferPass(const Matrix4f& World)
 {
     // TODO: use GetWVP instead
     glm::mat4 GlobalWorldRotation = m_pCurCamera->GetGlobalWorldRotation();
-    Matrix4f ObjectMatrix = m_pcurSceneObject->GetMatrix();
+    Matrix4f ObjectMatrix = m_pCurSceneObject->GetMatrix();
     Matrix4f FinalWorldMatrix = ObjectMatrix * World * Matrix4f(GlobalWorldRotation);
 
     Matrix4f View = m_pCurCamera->GetViewMatrix();// TODO: use VP matrix from camera
@@ -1578,7 +1578,7 @@ void ForwardRenderer::SetWorldMatrix_CB_GBufferPass(const Matrix4f& World)
 void ForwardRenderer::SetWorldMatrix_CB_PickingPass(const Matrix4f& World)
 {
     glm::mat4 GlobalWorldRotation = m_pCurCamera->GetGlobalWorldRotation();
-    Matrix4f ObjectMatrix = m_pcurSceneObject->GetMatrix();
+    Matrix4f ObjectMatrix = m_pCurSceneObject->GetMatrix();
     Matrix4f ProjView = GetViewProjectionMatrix();
     Matrix4f WVP = ProjView * ObjectMatrix * World * Matrix4f(GlobalWorldRotation);
    // printf("Picking pass\n"); WVP.Print();
