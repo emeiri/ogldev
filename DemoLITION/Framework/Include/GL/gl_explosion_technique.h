@@ -29,13 +29,13 @@ public:
 
     virtual bool Init();
 
-   // void SetWVP(const Matrix4f& WVP);
-   // void SetColor(const Vector4f& Col);
+    void SetWVP(const Matrix4f& WVP);
+    void SetWorld(const Matrix4f& World);
 
 private:
     bool InitCommon();
 
-   // GLuint m_wvpLoc = INVALID_UNIFORM_LOCATION;
-   // GLuint m_colorLoc = INVALID_UNIFORM_LOCATION;
+    DEF_LOC(gWVP);
+    DEF_LOC(gWorld);
 };
 

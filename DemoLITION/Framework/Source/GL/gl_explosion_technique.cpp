@@ -38,6 +38,9 @@ bool ExplosionTechnique::Init()
         return false;
     }
 
+    GET_UNIFORM(gWVP);
+    GET_UNIFORM(gWorld);
+
     return InitCommon();
 }
 
@@ -48,15 +51,14 @@ bool ExplosionTechnique::InitCommon()
 }
 
 
-/*void ExplosionTechnique::SetWVP(const Matrix4f& WVP)
+void ExplosionTechnique::SetWVP(const Matrix4f& WVP)
 {
-    glUniformMatrix4fv(m_wvpLoc, 1, GL_TRUE, (const GLfloat*)WVP.m);
+    glUniformMatrix4fv(m_gWVPLoc, 1, GL_TRUE, (const GLfloat*)WVP.m);
 }
 
 
-void ExplosionTechnique::SetColor(const Vector4f& Color)
+void ExplosionTechnique::SetWorld(const Matrix4f& World)
 {
-    glUniform4f(m_colorLoc, Color.x, Color.y, Color.z, Color.w);
+    glUniformMatrix4fv(m_gWorldLoc, 1, GL_TRUE, (const GLfloat*)World.m);
 }
-*/
 

@@ -16,13 +16,31 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#version 330
+#version 450
 
-layout (location = 0) in vec3 Position;
+struct Vertex {
+    float Position[3];
+    float inTexCoord0[2];
+    float inTexCoord1[2];
+    float Normal[3];
+    float Tangent[3];
+    float Bitangent[3];
+    float Color[4];
+};
+
+layout(std430, binding = 0) restrict readonly buffer Vertices {
+    Vertex in_Vertices[];
+};
 
 uniform mat4 gWVP = mat4(1.0);
+uniform mat4 gWorld = mat4(1.0);
+
+out vec3 WorldPos;
 
 void main()
 {
-    gl_Position = gWVP * vec4(Position, 1.0);
+    Vertex v = in_Vertices[gl_VertexID];
+    vec4 Pos4 = vec4(v.Position[0], v.Position[1], v.Position[2], 1.0);
+    WorldPos = (gWorld * Pos4).xyz;
+    gl_Position = gWVP * Pos4;
 }

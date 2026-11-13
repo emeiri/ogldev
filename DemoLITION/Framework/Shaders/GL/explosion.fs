@@ -20,9 +20,9 @@
 
 layout(location = 0) out vec4 FragColor;
 
-uniform vec4 gColor;
+in vec3 WorldPos;
 
 void main()
 {
-    FragColor = gColor;
+    FragColor = vec4(1.0);
 }

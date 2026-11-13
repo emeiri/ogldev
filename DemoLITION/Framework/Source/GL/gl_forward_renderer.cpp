@@ -21,6 +21,7 @@
 #include "GL/gl_forward_renderer.h"
 #include "GL/gl_rendering_system.h"
 #include "GL/gl_model.h"
+#include "GL/gl_explosion_technique.h"
 
 
 #define SHADOW_MAP_WIDTH 2048
@@ -75,6 +76,59 @@ static bool IsLightingPass(RENDER_PASS RenderPass)
 
     return ret;
 }
+
+
+class ExplosionRenderCallbacks : public DemolitionRenderCallbacks
+{
+public:
+    ExplosionRenderCallbacks() {}
+
+    void InitExplosionRenderCallbacks()
+    {      
+        if (!m_explosionTech.Init()) {
+            printf("Error initializing the explosion technique\n");
+            exit(1);
+        }
+    }
+
+    void StartRender(SceneObject* pSceneObject, GLMCameraFirstPerson* pCamera)
+    {
+        m_pCurSceneObject = pSceneObject;
+        m_pCurCamera = pCamera;
+        m_explosionTech.Enable();
+    }
+
+
+    void EndRender()
+    {
+        m_pCurSceneObject = NULL;
+        m_pCurCamera = NULL;
+    }
+
+    virtual void SetWorldMatrix_CB(const Matrix4f& World)
+    {
+        glm::mat4 GlobalWorldRotation = m_pCurCamera->GetGlobalWorldRotation();
+        Matrix4f ObjectMatrix = m_pCurSceneObject->GetMatrix();
+        Matrix4f FinalWorldMatrix = ObjectMatrix * World * Matrix4f(GlobalWorldRotation);
+        m_explosionTech.SetWorld(FinalWorldMatrix);
+
+        Matrix4f ViewProj(m_pCurCamera->GetVPMatrix());
+        Matrix4f WVP = ViewProj * FinalWorldMatrix;
+
+        //  printf("Lighting pass\n"); WVP.Print(); exit(1);
+
+        m_explosionTech.SetWVP(WVP);
+    }
+
+private:
+
+    ExplosionTechnique m_explosionTech;
+    SceneObject* m_pCurSceneObject = NULL;
+    GLMCameraFirstPerson* m_pCurCamera = NULL;
+};
+
+
+ExplosionRenderCallbacks gExplosionRenderCallbacks;
 
 
 ForwardRenderer::ForwardRenderer() : m_ssaoRotTexture(GL_TEXTURE_2D),
@@ -134,8 +188,7 @@ void ForwardRenderer::InitForwardRenderer(RenderingSystemGL* pRenderingSystemGL)
     
     int NumTiles = m_hdrNumGroupsX * m_hdrNumGroupsY;
 
-    m_luminanceBuffer.InitBuffer(NumTiles * sizeof(float), NULL, GL_MAP_READ_BIT |
-                                                                 GL_CLIENT_STORAGE_BIT);
+    m_luminanceBuffer.InitBuffer(NumTiles * sizeof(float), NULL, GL_MAP_READ_BIT | GL_CLIENT_STORAGE_BIT);
 
     m_ssaoParams.InitBuffer(sizeof(SSAOParamsInternal), NULL, GL_DYNAMIC_STORAGE_BIT);
 
@@ -144,6 +197,8 @@ void ForwardRenderer::InitForwardRenderer(RenderingSystemGL* pRenderingSystemGL)
     m_lightParams.InitBuffer(ARRAY_SIZE_IN_BYTES(m_lightSources), NULL, GL_DYNAMIC_STORAGE_BIT);
 
     m_ssaoRotTexture.Load("../Content/textures/rot_texture.bmp", false);
+
+    gExplosionRenderCallbacks.InitExplosionRenderCallbacks();
 
     glUseProgram(0);
 }
@@ -1036,18 +1091,16 @@ void ForwardRenderer::ExplosionPass(GLScene* pScene)
     GLModel* pExplosionModel = (GLModel*)m_pRenderingSystemGL->GetModel("cube");
 
     CoreSceneObject ExplosionSceneObject;
-    ExplosionSceneObject.SetModel(pExplosionModel);
-    m_pCurSceneObject = &ExplosionSceneObject;
-
-    StartRenderWithForwardLighting(pScene, pExplosionModel, 0.0);
+    ExplosionSceneObject.SetModel(pExplosionModel);    
 
     for (const Explosion& e : pScene->GetExplosions()) {
         ExplosionSceneObject.SetPosition(Vector3f(e.m_pos));
         ExplosionSceneObject.SetScale(Vector3f(e.m_radius + e.m_displacement));
-        RenderWithForwardLighting(pScene, &ExplosionSceneObject, 0.0f);
+        gExplosionRenderCallbacks.StartRender(&ExplosionSceneObject, m_pCurCamera);
+        pExplosionModel->Render(&gExplosionRenderCallbacks);
     }
 
-    m_pCurSceneObject = NULL;
+    gExplosionRenderCallbacks.EndRender();
 }
 
 
