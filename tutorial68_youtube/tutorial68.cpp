@@ -42,6 +42,7 @@ public:
     {
         m_pScene = m_pRenderingSystem->CreateDefaultScene();
         m_pScene->SetClearColor(Vector4f(0.0f, 1.0f, 0.0f, 1.0f));
+        m_pScene->GetCurrentCamera()->SetPos(Vector3f(0.0f, 0.0f, -5.0f));
 
         m_pScene->GetConfig()->ControlHDR(true);
         m_pScene->GetConfig()->ControlBloom(true);

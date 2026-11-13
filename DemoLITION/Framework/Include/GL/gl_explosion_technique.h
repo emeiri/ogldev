@@ -31,11 +31,17 @@ public:
 
     void SetWVP(const Matrix4f& WVP);
     void SetWorld(const Matrix4f& World);
+    void SetCameraWorldPos(const Vector3f& CameraWorldPos);
+    void SetCenter(const Vector3f& Center);
+    void SetRadius(float Radius);
 
 private:
     bool InitCommon();
 
     DEF_LOC(gWVP);
     DEF_LOC(gWorld);
+    DEF_LOC(gCameraWorldPos);
+    DEF_LOC(gCenter);
+    DEF_LOC(gRadius);
 };
 

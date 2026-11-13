@@ -91,11 +91,14 @@ public:
         }
     }
 
-    void StartRender(SceneObject* pSceneObject, GLMCameraFirstPerson* pCamera)
+    void StartRender(SceneObject* pSceneObject, GLMCameraFirstPerson* pCamera, const Explosion& e)
     {
         m_pCurSceneObject = pSceneObject;
         m_pCurCamera = pCamera;
         m_explosionTech.Enable();
+        m_explosionTech.SetCameraWorldPos(m_pCurCamera->GetPos());
+        m_explosionTech.SetCenter(e.m_pos);
+        m_explosionTech.SetRadius(e.m_radius);
     }
 
 
@@ -1093,14 +1096,48 @@ void ForwardRenderer::ExplosionPass(GLScene* pScene)
     CoreSceneObject ExplosionSceneObject;
     ExplosionSceneObject.SetModel(pExplosionModel);    
 
+    glCullFace(GL_FRONT);
+    glDisable(GL_DEPTH_TEST);
+    glDepthMask(GL_FALSE);
+
+    GLboolean LastBlendEnabled = glIsEnabled(GL_BLEND);
+
+    GLint LastSrcRGB, LastDstRGB, LastSrcAlpha, LastDstAlpha;
+    glGetIntegerv(GL_BLEND_SRC_RGB, &LastSrcRGB);
+    glGetIntegerv(GL_BLEND_DST_RGB, &LastDstRGB);
+    glGetIntegerv(GL_BLEND_SRC_ALPHA, &LastSrcAlpha);
+    glGetIntegerv(GL_BLEND_DST_ALPHA, &LastDstAlpha);
+
+    GLint LastEqRGB, LastEqAlpha;
+    glGetIntegerv(GL_BLEND_EQUATION_RGB, &LastEqRGB);
+    glGetIntegerv(GL_BLEND_EQUATION_ALPHA, &LastEqAlpha);
+
+    // Change the blending function to additive blending for explosions
+    glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+    glEnable(GL_BLEND);
+
     for (const Explosion& e : pScene->GetExplosions()) {
         ExplosionSceneObject.SetPosition(Vector3f(e.m_pos));
         ExplosionSceneObject.SetScale(Vector3f(e.m_radius + e.m_displacement));
-        gExplosionRenderCallbacks.StartRender(&ExplosionSceneObject, m_pCurCamera);
+        gExplosionRenderCallbacks.StartRender(&ExplosionSceneObject, m_pCurCamera, e);
         pExplosionModel->Render(&gExplosionRenderCallbacks);
     }
 
     gExplosionRenderCallbacks.EndRender();
+
+    // RESTORE PREVIOUS BLEND STATE ---
+    glBlendEquationSeparate(LastEqRGB, LastEqAlpha);
+    glBlendFuncSeparate(LastSrcRGB, LastDstRGB, LastSrcAlpha, LastDstAlpha);
+
+    if (LastBlendEnabled) {
+        glEnable(GL_BLEND);
+    } else {
+        glDisable(GL_BLEND);
+    }
+
+    glCullFace(GL_BACK);
+    glEnable(GL_DEPTH_TEST);
+    glDepthMask(GL_TRUE);
 }
 
 

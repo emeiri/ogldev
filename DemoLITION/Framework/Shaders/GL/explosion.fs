@@ -20,9 +20,60 @@
 
 layout(location = 0) out vec4 FragColor;
 
+uniform vec3 gCameraWorldPos;
+uniform vec3 gCenter;
+uniform float gRadius;      // m_radius + m_displacement (the bounding radius)
+
 in vec3 WorldPos;
+
+
+// O - Camera pos
+// D - vector from camera to pixel
+bool IntersectSphere(vec3 O, vec3 D, vec3 C, float R, out float tNear, out float tFar)
+{
+    vec3 L = O - C;
+    float b = dot(L, D);
+    float c = dot(L, L) - R * R;
+    float h = b * b - c;
+
+    if (h < 0.0) {
+        return false;               // miss
+    }
+
+    h = sqrt(h);
+    tNear = -b - h;
+    tFar  = -b + h;
+
+    if (tFar < 0.0) {
+        return false;               // sphere is behind the camera
+    }
+
+    tNear = max(tNear, 0.0);        // camera inside the sphere
+    return true;
+}
 
 void main()
 {
-    FragColor = vec4(1.0);
+    vec3 O = gCameraWorldPos;
+    vec3 D = normalize(WorldPos - gCameraWorldPos);
+    float tNear, tFar;
+
+    if (!IntersectSphere(O, D, gCenter, gRadius, tNear, tFar)) {
+        discard;
+    }
+
+    // Step 1: fixed-step march from tNear to tFar
+    const int NUM_STEPS = 64;
+    float StepSize = (tFar - tNear) / float(NUM_STEPS);
+
+    for (int i = 0; i < NUM_STEPS; i++) {
+        vec3 p = O + D * (tNear + (float(i) + 0.5) * StepSize);
+        float d = length(p - gCenter) - gRadius;     // the "real" sphere SDF goes here
+        if (d < 0.0) {
+            FragColor = vec4(1.0, 0.5, 0.1, 1.0);
+            return;
+        }
+    }
+
+    discard;
 }

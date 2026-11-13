@@ -40,6 +40,9 @@ bool ExplosionTechnique::Init()
 
     GET_UNIFORM(gWVP);
     GET_UNIFORM(gWorld);
+    GET_UNIFORM(gCameraWorldPos);
+    GET_UNIFORM(gCenter);
+    GET_UNIFORM(gRadius);
 
     return InitCommon();
 }
@@ -60,5 +63,23 @@ void ExplosionTechnique::SetWVP(const Matrix4f& WVP)
 void ExplosionTechnique::SetWorld(const Matrix4f& World)
 {
     glUniformMatrix4fv(m_gWorldLoc, 1, GL_TRUE, (const GLfloat*)World.m);
+}
+
+
+void ExplosionTechnique::SetCameraWorldPos(const Vector3f& CameraWorldPos)
+{
+    glUniform3f(m_gCameraWorldPosLoc, CameraWorldPos.x, CameraWorldPos.y, CameraWorldPos.z);
+}
+
+
+void ExplosionTechnique::SetCenter(const Vector3f& Center)
+{
+    glUniform3f(m_gCenterLoc, Center.x, Center.y, Center.z);
+}
+
+
+void ExplosionTechnique::SetRadius(float Radius)
+{
+    glUniform1f(m_gRadiusLoc, Radius);
 }
 

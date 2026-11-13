@@ -371,9 +371,9 @@ enum EXPLOSION_SHAPE {
 struct Explosion {
     glm::vec3 m_pos = glm::vec3(0.0f);
     float m_radius = 1.0f;
-    float m_displacement = 1.0f;
-    float m_noiseScale = 0.0f;
-    float m_speed = 0.0f;
+    float m_displacement = 0.5f;
+    float m_noiseScale = 0.4f;
+    float m_speed = 0.1f;
     float m_age = 0.0f;
     EXPLOSION_SHAPE m_shape = EXPLOSION_SHAPE_SPHERE;
     int m_gradientTex = -1;
