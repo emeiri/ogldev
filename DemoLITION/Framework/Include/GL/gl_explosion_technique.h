@@ -32,9 +32,17 @@ public:
     void SetWVP(const Matrix4f& WVP);
     void SetWorld(const Matrix4f& World);
     void SetCameraWorldPos(const Vector3f& CameraWorldPos);
+    void SetNumSteps(int NumSteps);
+    void SetNumOctaves(int NumOctaves);
+    void SetPersistence(float Persistence);
+    void SetLacunarity(float Lacunarity);
     void SetCenter(const Vector3f& Center);
     void SetRadius(float Radius);
     void SetNoiseTexUnit(unsigned int TextureUnit);
+    void SetTime(float Time);
+    void SetDisplacement(float Displacement);
+    void SetNoiseScale(float NoiseScale);
+    void SetSpeed(float Speed);
 
 private:
     bool InitCommon();
@@ -42,8 +50,16 @@ private:
     DEF_LOC(gWVP);
     DEF_LOC(gWorld);
     DEF_LOC(gCameraWorldPos);
+    DEF_LOC(gNumSteps);
+    DEF_LOC(gNumOctaves);
+    DEF_LOC(gPersistence);
+    DEF_LOC(gLacunarity);
     DEF_LOC(gCenter);
     DEF_LOC(gRadius);
     DEF_LOC(gNoiseTex);
+    DEF_LOC(gTime);
+    DEF_LOC(gDisplacement);
+    DEF_LOC(gNoiseScale);
+    DEF_LOC(gSpeed);
 };
 

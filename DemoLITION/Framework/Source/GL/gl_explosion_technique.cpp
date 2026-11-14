@@ -41,9 +41,17 @@ bool ExplosionTechnique::Init()
     GET_UNIFORM(gWVP);
     GET_UNIFORM(gWorld);
     GET_UNIFORM(gCameraWorldPos);
+    GET_UNIFORM(gNumSteps);
+    GET_UNIFORM(gNumOctaves);
+    GET_UNIFORM(gPersistence);
+    GET_UNIFORM(gLacunarity);
     GET_UNIFORM(gCenter);
     GET_UNIFORM(gRadius);
     GET_UNIFORM(gNoiseTex);
+    GET_UNIFORM(gTime);
+    GET_UNIFORM(gDisplacement);
+    GET_UNIFORM(gNoiseScale);
+    GET_UNIFORM(gSpeed);
 
     return InitCommon();
 }
@@ -73,6 +81,30 @@ void ExplosionTechnique::SetCameraWorldPos(const Vector3f& CameraWorldPos)
 }
 
 
+void ExplosionTechnique::SetNumSteps(int NumSteps)
+{
+    glUniform1i(m_gNumStepsLoc, NumSteps);
+}
+
+
+void ExplosionTechnique::SetNumOctaves(int NumOctaves)
+{
+    glUniform1i(m_gNumOctavesLoc, NumOctaves);
+}
+
+
+void ExplosionTechnique::SetPersistence(float Persistence)
+{
+    glUniform1f(m_gPersistenceLoc, Persistence);
+}
+
+
+void ExplosionTechnique::SetLacunarity(float Lacunarity)
+{
+    glUniform1f(m_gLacunarityLoc, Lacunarity);
+}
+
+
 void ExplosionTechnique::SetCenter(const Vector3f& Center)
 {
     glUniform3f(m_gCenterLoc, Center.x, Center.y, Center.z);
@@ -88,5 +120,29 @@ void ExplosionTechnique::SetRadius(float Radius)
 void ExplosionTechnique::SetNoiseTexUnit(unsigned int TextureUnit)
 {
     glUniform1i(m_gNoiseTexLoc, TextureUnit);
+}
+
+
+void ExplosionTechnique::SetTime(float Time)
+{
+    glUniform1f(m_gTimeLoc, Time);
+}
+
+
+void ExplosionTechnique::SetDisplacement(float Displacement)
+{
+    glUniform1f(m_gDisplacementLoc, Displacement);
+}
+
+
+void ExplosionTechnique::SetNoiseScale(float NoiseScale)
+{
+    glUniform1f(m_gNoiseScaleLoc, NoiseScale);
+}
+
+
+void ExplosionTechnique::SetSpeed(float Speed)
+{
+    glUniform1f(m_gSpeedLoc, Speed);
 }
 

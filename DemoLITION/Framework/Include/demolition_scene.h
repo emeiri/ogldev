@@ -148,8 +148,11 @@ struct ModelLoadFlags {
 };
 
 
-struct ExplosionConfig {
+struct ExplosionsConfig {
     int m_numSteps = 64;
+    int m_numOctaves = 4;
+    float m_persistence = 0.5f;       // amplitude of each octave is multiplied by this factor
+    float m_lacunarity = 2.0f;        // frequency of each octave is multiplied by this factor
     bool m_isHeatMap = false;
     bool m_isShadowsEnabled = false;
 };
@@ -301,7 +304,7 @@ public:
     void SetTerrainRenderMode(TERRAIN_RENDER_MODE Mode) { m_terrainRenderMode = Mode; }
     TERRAIN_RENDER_MODE GetTerrainRenderMode() const { return m_terrainRenderMode; }
 
-    ExplosionConfig& GetExplosionConfig() { return m_explosionConfig; }
+    ExplosionsConfig& GetExplosionsConfig() { return m_explosionsConfig; }
 
     Texture* pBRDF_LUT = NULL;      // TODO: should be in the material - for some reason crashes...
 
@@ -350,7 +353,7 @@ private:
         float m_ambientFactor = 0.2f;
     } m_terrain;
     TERRAIN_RENDER_MODE m_terrainRenderMode = TERRAIN_RENDER_MODE_FULL;
-    ExplosionConfig m_explosionConfig;
+    ExplosionsConfig m_explosionsConfig;
 };
 
 

@@ -22,8 +22,16 @@ layout(location = 0) out vec4 FragColor;
 
 uniform vec3 gCameraWorldPos;
 uniform vec3 gCenter;
-uniform float gRadius;      // m_radius + m_displacement (the bounding radius)
+uniform float gRadius;
 uniform sampler3D gNoiseTex;
+uniform int gNumSteps = 64;
+uniform int gNumOctaves = 4;
+uniform float gTime = 1.0;
+uniform float gNoiseScale = 1.0;
+uniform float gPersistence = 0.5;
+uniform float gLacunarity = 2.0;
+uniform float gDisplacement = 0.5;
+uniform float gSpeed = 1.0;
 
 in vec3 WorldPos;
 
@@ -53,26 +61,47 @@ bool IntersectSphere(vec3 O, vec3 D, vec3 C, float R, out float tNear, out float
     return true;
 }
 
+
+float FractalNoise(vec3 pos)
+{
+    vec3 Animation = vec3(0.0, -gSpeed * gTime, 0.0);
+    vec3 uvw = pos * gNoiseScale + Animation;
+    float Amplitude = 1.0;
+    float noiseValue = 0;
+    float Total = 0.0;
+
+    for (int i = 0 ; i < gNumOctaves ; i++) {
+        float noise = texture(gNoiseTex, uvw).r;
+        noiseValue += Amplitude * noise;
+        Total += Amplitude;
+        Amplitude *= gPersistence;
+        uvw *= gLacunarity;
+    }
+
+    return noiseValue / Total;
+}
+
+
 void main()
 {
     vec3 O = gCameraWorldPos;
     vec3 D = normalize(WorldPos - gCameraWorldPos);
+    float BoundingRadius = gRadius + gDisplacement; // the bounding radius of the sphere with displacement
     float tNear, tFar;
 
-    if (!IntersectSphere(O, D, gCenter, gRadius, tNear, tFar)) {
+    if (!IntersectSphere(O, D, gCenter, BoundingRadius, tNear, tFar)) {
         discard;
     }
 
-    // Step 1: fixed-step march from tNear to tFar
-    const int NUM_STEPS = 64;
-    float StepSize = (tFar - tNear) / float(NUM_STEPS);    
+    float StepSize = (tFar - tNear) / float(gNumSteps);    
 
-    for (int i = 0; i < NUM_STEPS; i++) {
+    for (int i = 0; i < gNumSteps; i++) {
         vec3 p = O + D * (tNear + (float(i) + 0.5) * StepSize);
-        float noise = texture(gNoiseTex, p).r;
-        float d = length(p - gCenter) - gRadius;     // the "real" sphere SDF goes here
+        float noise = texture(gNoiseTex, p * gNoiseScale).r;
+        float n = FractalNoise(p);
+        float d = length(p - gCenter) - gRadius - n * gDisplacement;
         if (d < 0.0) {
-            FragColor = vec4(noise, noise, noise, 1.0);
+            FragColor = vec4(vec3(n * 0.5 + 0.5), 1.0);
             return;
         }
     }

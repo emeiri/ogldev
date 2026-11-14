@@ -153,7 +153,7 @@ private:
     void PostProcessPass(GLScene* pScene);
     void NormalPass(GLScene* pScene);
     void LightingPass(GLScene* pScene, double TotalRuntime);
-    void ExplosionPass(GLScene* pScene);
+    void ExplosionPass(GLScene* pScene, double TotalRuntime);
     void LightingPassFBOSetup(GLScene* pScene);
     void HDRPassGPU(float& AvgLogLum, float& Exposure);
     void HDRPassCPU(float& AvgLogLum, float& Exposure);

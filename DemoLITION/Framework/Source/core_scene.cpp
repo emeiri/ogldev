@@ -604,10 +604,13 @@ void CoreScene::ExplosionGUI()
     if (m_explosions.size() > 0) {
         if (ImGui::TreeNode("Explosions")) {
             if (ImGui::TreeNode("General")) {
-                ExplosionConfig& explosionConfig = m_config.GetExplosionConfig();
-                ImGui::SliderInt("Num Steps", &explosionConfig.m_numSteps, 0, 100);
-                ImGui::Checkbox("Heat Map", &explosionConfig.m_isHeatMap);
-                ImGui::Checkbox("Shadows Enabled", &explosionConfig.m_isShadowsEnabled);
+                ExplosionsConfig& explosionsConfig = m_config.GetExplosionsConfig();
+                ImGui::SliderInt("Num Steps", &explosionsConfig.m_numSteps, 8, 256);
+                ImGui::SliderInt("Num octaves", &explosionsConfig.m_numOctaves, 1, 6);
+                ImGui::SliderFloat("Persistence", &explosionsConfig.m_persistence, 0.3f, 0.7f);
+                ImGui::SliderFloat("Lacunarity", &explosionsConfig.m_lacunarity, 1.5f, 3.0f);
+                ImGui::Checkbox("Heat Map", &explosionsConfig.m_isHeatMap);
+                ImGui::Checkbox("Shadows Enabled", &explosionsConfig.m_isShadowsEnabled);
                 ImGui::TreePop();
             }
 
@@ -620,7 +623,7 @@ void CoreScene::ExplosionGUI()
                         ImGui::SliderFloat3("Position", &explosion.m_pos.x, -20.0f, 20.0f);
                         ImGui::SliderFloat("Radius", &explosion.m_radius, 0.1f, 5.0f);
                         ImGui::SliderFloat("Displacement", &explosion.m_displacement, 0.0f, 1.5f);
-                        ImGui::SliderFloat("Scale", &explosion.m_noiseScale, 0.05f, 2.0f);
+                        ImGui::SliderFloat("Scale", &explosion.m_noiseScale, 0.05f, 2.0f, "%.3f", ImGuiSliderFlags_Logarithmic);
                         ImGui::SliderFloat("Speed", &explosion.m_speed, 0.0f, 1.0f);
                         ImGui::SliderFloat("Age", &explosion.m_age, 0.0f, 1.0f);
                         ImGui::TreePop();

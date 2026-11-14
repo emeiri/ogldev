@@ -95,21 +95,36 @@ public:
             exit(1);
         }
 
+        m_explosionTech.Enable();
+        m_explosionTech.SetNoiseTexUnit(NOISE_VOLUME_TEXTURE_UNIT_INDEX);
+
         std::vector<float> NoiseVolume;
         CreateNoiseVolume(NOISE_VOLUME_SIZE, NoiseVolume, false);
         m_noiseTex.Load3D(NOISE_VOLUME_SIZE, NOISE_VOLUME_SIZE, NOISE_VOLUME_SIZE, 1, NoiseVolume.data());
     }
 
-    void StartRender(SceneObject* pSceneObject, GLMCameraFirstPerson* pCamera, const Explosion& e)
+    void StartRender(SceneObject* pSceneObject, GLMCameraFirstPerson* pCamera, float Time, const ExplosionsConfig& Config)
     {
         m_pCurSceneObject = pSceneObject;
         m_pCurCamera = pCamera;
         m_explosionTech.Enable();
+        m_explosionTech.SetTime(Time);
         m_explosionTech.SetCameraWorldPos(m_pCurCamera->GetPos());
+        m_explosionTech.SetNumSteps(Config.m_numSteps);
+        m_explosionTech.SetNumOctaves(Config.m_numOctaves);
+        m_explosionTech.SetPersistence(Config.m_persistence);
+        m_explosionTech.SetLacunarity(Config.m_lacunarity);
+        m_noiseTex.Bind(NOISE_VOLUME_TEXTURE_UNIT);
+    }
+
+    void SetExplosion(const Explosion& e)
+    {
         m_explosionTech.SetCenter(e.m_pos);
         m_explosionTech.SetRadius(e.m_radius);
-        m_explosionTech.SetNoiseTexUnit(NOISE_VOLUME_TEXTURE_UNIT_INDEX);
-        m_noiseTex.Bind(NOISE_VOLUME_TEXTURE_UNIT);
+        m_explosionTech.SetDisplacement(e.m_displacement);
+        m_explosionTech.SetNoiseScale(e.m_noiseScale);
+        m_explosionTech.SetSpeed(e.m_speed);
+        //m_explosionTech.SetAge(e.m_age);
     }
 
 
@@ -522,7 +537,7 @@ void ForwardRenderer::ExecuteRenderGraph(GLScene* pScene, void* pWindow, double 
 
     LightingPass(pScene, TotalRuntime);
 
-    ExplosionPass(pScene);
+    ExplosionPass(pScene, TotalRuntime);
 
     PostProcessPass(pScene);
 };
@@ -1099,7 +1114,7 @@ void ForwardRenderer::HDRPassCPU(float& AvgLogLum, float& Exposure)
 }
 
 
-void ForwardRenderer::ExplosionPass(GLScene* pScene)
+void ForwardRenderer::ExplosionPass(GLScene* pScene, double TotalRuntime)
 {
     if (pScene->GetExplosions().size() == 0) {
         return;
@@ -1130,10 +1145,13 @@ void ForwardRenderer::ExplosionPass(GLScene* pScene)
     glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
     glEnable(GL_BLEND);
 
+    gExplosionRenderCallbacks.StartRender(&ExplosionSceneObject, m_pCurCamera, 
+                                          (float)TotalRuntime, pScene->GetConfig()->GetExplosionsConfig());
+
     for (const Explosion& e : pScene->GetExplosions()) {
         ExplosionSceneObject.SetPosition(Vector3f(e.m_pos));
         ExplosionSceneObject.SetScale(Vector3f(e.m_radius + e.m_displacement));
-        gExplosionRenderCallbacks.StartRender(&ExplosionSceneObject, m_pCurCamera, e);
+        gExplosionRenderCallbacks.SetExplosion(e);
         pExplosionModel->Render(&gExplosionRenderCallbacks);
     }
 
