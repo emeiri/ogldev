@@ -43,6 +43,10 @@ public:
 
     void BindDepthForReading(GLenum TextureUnit);
 
+    void DetachDepthBuffer();
+
+    void AttachDepthBuffer();
+
     void Clear();
 
     void ClearColorBuffer(const Vector4f& Color);

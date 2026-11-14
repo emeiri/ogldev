@@ -333,3 +333,31 @@ void Framebuffer::BlitToWindow()
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
     }
 }
+
+
+void Framebuffer::DetachDepthBuffer()
+{
+    if (IsGLVersionHigher(4, 5)) {
+        glNamedFramebufferTexture(m_fbo, GL_DEPTH_ATTACHMENT, 0, 0);
+    } else {
+        GLint Prev = 0;
+        glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &Prev);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, m_fbo);
+        glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, 0, 0);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, Prev);
+    }
+}
+
+
+void Framebuffer::AttachDepthBuffer()
+{
+    if (IsGLVersionHigher(4, 5)) {
+        glNamedFramebufferTexture(m_fbo, GL_DEPTH_ATTACHMENT, m_depthBuffer, 0);
+    } else {
+        GLint Prev = 0;
+        glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &Prev);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, m_fbo);
+        glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, m_depthBuffer, 0);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, Prev);
+    }
+}
