@@ -33,3 +33,5 @@ struct PerlinConfig {
 
 
 void CreatePerlinMap(const PerlinConfig& Config, std::vector<float>& HeightMap);
+
+void CreateNoiseVolume(int Size, std::vector<float>& NoiseVolume, bool Normalize);

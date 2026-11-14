@@ -80,3 +80,36 @@ void CreatePerlinMap(const PerlinConfig& Config, std::vector<float>& HeightMap)
         }
     }   
 }
+
+
+void CreateNoiseVolume(int Size, std::vector<float>& NoiseVolume, bool Normalize)
+{
+    NoiseVolume.resize(Size * Size * Size);
+
+    float MinValue = std::numeric_limits<float>::max();
+    float MaxValue = std::numeric_limits<float>::lowest();
+
+    const float Features = 4.0f;            // noise cells across one tile
+    glm::vec3 Period(Features);
+
+    for (int z = 0; z < Size; z++) {
+        for (int y = 0; y < Size; y++) {
+            for (int x = 0; x < Size; x++) {
+                glm::vec3 p = glm::vec3(x, y, z) * (Features / Size);
+                float Val = glm::perlin(p, Period);
+                NoiseVolume[(z * Size + y) * Size + x] = Val;
+
+                MinValue = std::min(MinValue, Val);
+                MaxValue = std::max(MaxValue, Val);
+            }
+        }
+    }
+
+    if (Normalize && (MaxValue != MinValue)) {
+        float Range = MaxValue - MinValue;
+        for (int i = 0; i < NoiseVolume.size(); ++i) {
+            float NormalizedHeight = (NoiseVolume[i] - MinValue) / Range;
+            NoiseVolume[i] = NormalizedHeight;
+        }
+    }
+}
