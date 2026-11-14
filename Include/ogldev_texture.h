@@ -61,6 +61,8 @@ public:
 
     void Load(int Width, int Height, int BPP, const void* pImageData);
 
+    void Load3D(int Depth,int Width, int Height, int BPP, const void* pImageData);
+
     void LoadRaw(int Width, int Height, int BPP, const void* pImageData, bool IsSRGB);
 
     void LoadF32(int Width, int Height, const float* pImageData);
@@ -90,6 +92,7 @@ private:
 
     std::string m_fileName;
     GLuint64 m_bindlessHandle = -1;
+    int m_imageDepth = 0;  // For 3D textures
     int m_imageWidth = 0;
     int m_imageHeight = 0;
     int m_imageBPP = 0;

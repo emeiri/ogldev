@@ -102,14 +102,11 @@ void Texture::Load(u32 BufferSize, const void* pData, bool IsSRGB)
 
 void Texture::Load(int Width, int Height, int BPP, const void* pData)
 {
-    const void* pImageData = NULL;
-
     m_imageWidth = Width;
     m_imageHeight = Height;
 
     if (m_config.m_numChannels == 1) {
         if (m_config.m_isFloat) {
-            pImageData = pData;
             m_imageBPP = 1;
         } else {
             NOT_IMPLEMENTED;
@@ -118,7 +115,27 @@ void Texture::Load(int Width, int Height, int BPP, const void* pData)
         NOT_IMPLEMENTED;
     }
 
-    LoadInternal(pImageData, false);
+    LoadInternal(pData, false);
+}
+
+
+void Texture::Load3D(int Depth, int Width, int Height, int BPP, const void* pData)
+{
+    m_imageDepth = Depth;
+    m_imageWidth = Width;
+    m_imageHeight = Height;
+
+    if (m_config.m_numChannels == 1) {
+        if (m_config.m_isFloat) {
+            m_imageBPP = 1;
+        } else {
+            NOT_IMPLEMENTED;
+        }
+    } else {
+        NOT_IMPLEMENTED;
+    }
+
+    LoadInternal(pData, false);
 }
 
 bool Texture::Load(bool IsSRGB)
@@ -251,6 +268,7 @@ void Texture::LoadInternalNonDSA(const void* pImageData, bool IsSRGB)
         }
     } else {
         printf("Support for texture target %x is not implemented\n", m_textureTarget);
+        assert(0);
         exit(1);
     }
 
@@ -327,9 +345,23 @@ void Texture::LoadInternalDSA(const void* pImageData, bool IsSRGB)
                 NOT_IMPLEMENTED;
             }
         }
+    } else if (m_textureTarget == GL_TEXTURE_3D) {
+        switch (m_imageBPP) {
+        case 1: {
+            InternalFormat = m_config.m_isFloat ? GL_R16F : GL_R8;
+            glTextureStorage3D(m_textureObj, Levels, InternalFormat, m_imageWidth, m_imageHeight, m_imageDepth);
+            glTextureSubImage3D(m_textureObj, 0, 0, 0, 0, m_imageWidth, m_imageHeight, m_imageDepth, GL_RED, FormatType, pImageData);
+            GLint SwizzleMask[] = { GL_RED, GL_RED, GL_RED, GL_RED };
+            glTextureParameteriv(m_textureObj, GL_TEXTURE_SWIZZLE_RGBA, SwizzleMask);
+            break;
+        }
+        default:
+            NOT_IMPLEMENTED;
+        }
     }
     else {
         printf("Support for texture target %x is not implemented\n", m_textureTarget);
+        assert(0);
         exit(1);
     }
 
@@ -339,6 +371,7 @@ void Texture::LoadInternalDSA(const void* pImageData, bool IsSRGB)
     glTextureParameteri(m_textureObj, GL_TEXTURE_MAX_LEVEL, Levels - 1);
     glTextureParameteri(m_textureObj, GL_TEXTURE_WRAP_S, m_config.m_wrapMode);
     glTextureParameteri(m_textureObj, GL_TEXTURE_WRAP_T, m_config.m_wrapMode);
+    glTextureParameteri(m_textureObj, GL_TEXTURE_WRAP_R, m_config.m_wrapMode);
 
     if (GLEW_VERSION_4_6 || HasGLExtension("GL_ARB_texture_filter_anisotropic")) {
         GLfloat MaxAnisotropy = 0.0f;
