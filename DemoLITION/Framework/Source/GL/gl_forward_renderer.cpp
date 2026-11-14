@@ -509,11 +509,14 @@ void ForwardRenderer::Render(void* pWindow, GLScene* pScene, GameCallbacks* pGam
                              double TotalRuntime, double DeltaTime)
 {
     // TODO: can be removed? happens also at the start of the LightingPass
+    GLbitfield Mask = GL_DEPTH_BUFFER_BIT;
     if (pScene->IsClearFrame()) {
         const Vector4f& ClearColor = pScene->GetClearColor();
-        glClearColor(ClearColor.x, ClearColor.y, ClearColor.z, ClearColor.w);
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        glClearColor(ClearColor.x, ClearColor.y, ClearColor.z, ClearColor.w);        
+        Mask |= GL_COLOR_BUFFER_BIT;
     }
+
+    glClear(Mask);
 
     pGameCallbacks->OnFrame(DeltaTime);
 
@@ -1023,6 +1026,15 @@ void ForwardRenderer::LightingPass(GLScene* pScene, double TotalRuntime)
 {
     LightingPassFBOSetup(pScene);
     
+    GLbitfield Mask = GL_DEPTH_BUFFER_BIT;
+    if (pScene->IsClearFrame()) {
+        const Vector4f& ClearColor = pScene->GetClearColor();
+        glClearColor(ClearColor.x, ClearColor.y, ClearColor.z, ClearColor.w);
+        Mask |= GL_COLOR_BUFFER_BIT;
+    }
+
+    glClear(Mask);
+
     if (pScene->IsClearFrame()) {
         const Vector4f& ClearColor = pScene->GetClearColor();
         glClearColor(ClearColor.x, ClearColor.y, ClearColor.z, ClearColor.w);
