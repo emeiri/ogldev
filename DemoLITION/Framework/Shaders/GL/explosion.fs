@@ -34,6 +34,7 @@ uniform float gLacunarity = 2.0;
 uniform float gDisplacement = 0.5;
 uniform float gSpeed = 1.0;
 uniform float gAge = 0.0;
+uniform int gHeatMap = 0;
 
 in vec3 WorldPos;
 
@@ -101,7 +102,9 @@ void main()
     float alpha = 0.0;
     float Fade = 1.0 - smoothstep(0.8, 1.0, gAge);
 
-    for (int i = 0; i < gNumSteps; i++) {
+    int i;
+    
+    for (i = 0; i < gNumSteps; i++) {
         vec3 p = O + D * (tNear + (float(i) + 0.5) * StepSize);
         float n = FractalNoise(p);
         float d = length(p - gCenter) - gRadius - n * gDisplacement;
@@ -115,6 +118,12 @@ void main()
                 break;
             }
         }
+    }
+
+    if (gHeatMap == 1) {
+        float h = float(i) / float(gNumSteps);
+        FragColor = vec4(mix(vec3(0.0, 0.0, 1.0), vec3(1.0, 0.0, 0.0), h), 1.0);
+        return;
     }
 
     if (alpha <= 0.0) {

@@ -54,6 +54,7 @@ bool ExplosionTechnique::Init()
     GET_UNIFORM(gNoiseScale);
     GET_UNIFORM(gSpeed);
     GET_UNIFORM(gAge);
+    GET_UNIFORM(gHeatMap);
 
     return InitCommon();
 }
@@ -158,4 +159,10 @@ void ExplosionTechnique::SetSpeed(float Speed)
 void ExplosionTechnique::SetAge(float Age)
 {
     glUniform1f(m_gAgeLoc, Age);
+}
+
+
+void ExplosionTechnique::SetHeatMap(bool HeatMapEnabled)
+{
+    glUniform1i(m_gHeatMapLoc, HeatMapEnabled ? 1 : 0);
 }

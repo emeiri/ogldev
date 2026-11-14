@@ -121,6 +121,7 @@ public:
         m_explosionTech.SetNumOctaves(Config.m_numOctaves);
         m_explosionTech.SetPersistence(Config.m_persistence);
         m_explosionTech.SetLacunarity(Config.m_lacunarity);
+        m_explosionTech.SetHeatMap(Config.m_isHeatMap);
         m_noiseTex.Bind(NOISE_VOLUME_TEXTURE_UNIT);
         m_gradientTex.Bind(GRADIENT_LUT_TEXTURE_UNIT);
     }

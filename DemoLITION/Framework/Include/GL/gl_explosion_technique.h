@@ -45,6 +45,7 @@ public:
     void SetNoiseScale(float NoiseScale);
     void SetSpeed(float Speed);
     void SetAge(float Age);
+    void SetHeatMap(bool HeatMapEnabled);
 
 private:
     bool InitCommon();
@@ -65,5 +66,6 @@ private:
     DEF_LOC(gNoiseScale);
     DEF_LOC(gSpeed);
     DEF_LOC(gAge);
+    DEF_LOC(gHeatMap);
 };
 
