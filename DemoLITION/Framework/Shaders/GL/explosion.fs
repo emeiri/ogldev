@@ -96,19 +96,25 @@ void main()
         discard;
     }
 
-    float StepSize = (tFar - tNear) / float(gNumSteps);   
-
     vec3 Color = vec3(0.0);
     float alpha = 0.0;
     float Fade = 1.0 - smoothstep(0.8, 1.0, gAge);
+    float s = tNear;
+    float MinStep = 0.01 * gRadius; // minimum step size to avoid artifacts
+    float InsideStep = 2 * BoundingRadius / float(gNumSteps);
+    int MaxIterations = 2 * gNumSteps;
 
     int i;
     
-    for (i = 0; i < gNumSteps; i++) {
-        vec3 p = O + D * (tNear + (float(i) + 0.5) * StepSize);
+    for (i = 0; i < MaxIterations && s < tFar; i++) {
+        vec3 p = O + D * s;
         float n = FractalNoise(p);
         float d = length(p - gCenter) - gRadius - n * gDisplacement;
-        if (d < 0.0) {
+
+        if (d > 0.0) {
+            s += max(d * 0.6, MinStep); // jump forward if outside the surface
+        }
+        else {
             float t = clamp(n * 0.8 + 0.5 - gAge * 0.6, 0.0, 1.0);  
             vec4 Gradient = texture(gGradientTex, vec2(t, 0.5));            
             Gradient.a *= Fade;
@@ -117,11 +123,12 @@ void main()
             if (alpha > 0.99) {
                 break;
             }
+            s += InsideStep;
         }
     }
 
     if (gHeatMap == 1) {
-        float h = float(i) / float(gNumSteps);
+        float h = float(i) / float(MaxIterations);
         FragColor = vec4(mix(vec3(0.0, 0.0, 1.0), vec3(1.0, 0.0, 0.0), h), 1.0);
         return;
     }
