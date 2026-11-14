@@ -104,13 +104,18 @@ void Texture::Load(int Width, int Height, int BPP, const void* pData)
 {
     m_imageWidth = Width;
     m_imageHeight = Height;
+    m_imageBPP = BPP;
 
     if (m_config.m_numChannels == 1) {
         if (m_config.m_isFloat) {
+            // STB duplicates monochrome grayscale data across 3 distinct color 
+            // channels(RGB) in the physical file header to ensure compliance with the hdr format
             m_imageBPP = 1;
         } else {
             NOT_IMPLEMENTED;
         }
+    } else if (m_config.m_numChannels == 4) {
+        assert(m_imageBPP == 4);
     } else {
         NOT_IMPLEMENTED;
     }
@@ -336,7 +341,11 @@ void Texture::LoadInternalDSA(const void* pImageData, bool IsSRGB)
                 break;
 
             case 4:
-                InternalFormat = IsSRGB ? GL_SRGB8_ALPHA8 : GL_RGBA8;
+                if (m_config.m_isFloat) {
+                    InternalFormat = GL_RGBA32F;
+                } else {
+                    InternalFormat = IsSRGB ? GL_SRGB8_ALPHA8 : GL_RGBA8;
+                }
                 glTextureStorage2D(m_textureObj, Levels, InternalFormat, m_imageWidth, m_imageHeight);
                 glTextureSubImage2D(m_textureObj, 0, 0, 0, m_imageWidth, m_imageHeight, GL_RGBA, FormatType, pImageData);
                 break;
