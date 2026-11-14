@@ -601,12 +601,36 @@ void CoreScene::TerrainGUI()
 
 void CoreScene::ExplosionGUI()
 {
-    if (ImGui::TreeNode("Explosion")) {
-        ExplosionConfig& explosionConfig = m_config.GetExplosionConfig();
-        ImGui::SliderInt("Num Steps", &explosionConfig.m_numSteps, 0, 100);
-        ImGui::Checkbox("Heat Map", &explosionConfig.m_isHeatMap);
-        ImGui::Checkbox("Shadows Enabled", &explosionConfig.m_isShadowsEnabled);
-        ImGui::TreePop();
+    if (m_explosions.size() > 0) {
+        if (ImGui::TreeNode("Explosions")) {
+            if (ImGui::TreeNode("General")) {
+                ExplosionConfig& explosionConfig = m_config.GetExplosionConfig();
+                ImGui::SliderInt("Num Steps", &explosionConfig.m_numSteps, 0, 100);
+                ImGui::Checkbox("Heat Map", &explosionConfig.m_isHeatMap);
+                ImGui::Checkbox("Shadows Enabled", &explosionConfig.m_isShadowsEnabled);
+                ImGui::TreePop();
+            }
+
+            if (ImGui::TreeNode("Explosions")) {
+                for (int i = 0; i < m_explosions.size(); i++) {
+                    std::string str = "[" + std::to_string(i) + "]";
+                    if (ImGui::TreeNode(str.c_str())) {
+                        Explosion& explosion = m_explosions[i];
+                        ImGui::Text("Position: %.3f, %.3f, %.3f", explosion.m_pos.x, explosion.m_pos.y, explosion.m_pos.z);
+                        ImGui::SliderFloat3("Position", &explosion.m_pos.x, -20.0f, 20.0f);
+                        ImGui::SliderFloat("Radius", &explosion.m_radius, 0.1f, 5.0f);
+                        ImGui::SliderFloat("Displacement", &explosion.m_displacement, 0.0f, 1.5f);
+                        ImGui::SliderFloat("Scale", &explosion.m_noiseScale, 0.05f, 2.0f);
+                        ImGui::SliderFloat("Speed", &explosion.m_speed, 0.0f, 1.0f);
+                        ImGui::SliderFloat("Age", &explosion.m_age, 0.0f, 1.0f);
+                        ImGui::TreePop();
+                    }
+                }
+                ImGui::TreePop();
+            }
+
+            ImGui::TreePop();
+        }
     }
 }
 
