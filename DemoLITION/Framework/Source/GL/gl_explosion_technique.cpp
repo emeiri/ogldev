@@ -43,6 +43,7 @@ bool ExplosionTechnique::Init()
     GET_UNIFORM(gCameraWorldPos);
     GET_UNIFORM(gCenter);
     GET_UNIFORM(gRadius);
+    GET_UNIFORM(gNoiseTex);
 
     return InitCommon();
 }
@@ -81,5 +82,11 @@ void ExplosionTechnique::SetCenter(const Vector3f& Center)
 void ExplosionTechnique::SetRadius(float Radius)
 {
     glUniform1f(m_gRadiusLoc, Radius);
+}
+
+
+void ExplosionTechnique::SetNoiseTexUnit(unsigned int TextureUnit)
+{
+    glUniform1i(m_gNoiseTexLoc, TextureUnit);
 }
 

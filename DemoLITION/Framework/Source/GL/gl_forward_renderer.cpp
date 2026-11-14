@@ -22,6 +22,7 @@
 #include "GL/gl_rendering_system.h"
 #include "GL/gl_model.h"
 #include "GL/gl_explosion_technique.h"
+#include "Services/perlin.h"
 
 
 #define SHADOW_MAP_WIDTH 2048
@@ -78,10 +79,14 @@ static bool IsLightingPass(RENDER_PASS RenderPass)
 }
 
 
+#define NOISE_VOLUME_SIZE 32
+
 class ExplosionRenderCallbacks : public DemolitionRenderCallbacks
 {
 public:
-    ExplosionRenderCallbacks() {}
+    ExplosionRenderCallbacks() : m_noiseTex(GL_TEXTURE_3D, &m_noiseTexConfig)
+    {
+    }
 
     void InitExplosionRenderCallbacks()
     {      
@@ -89,6 +94,10 @@ public:
             printf("Error initializing the explosion technique\n");
             exit(1);
         }
+
+        std::vector<float> NoiseVolume;
+        CreateNoiseVolume(NOISE_VOLUME_SIZE, NoiseVolume, false);
+        m_noiseTex.Load3D(NOISE_VOLUME_SIZE, NOISE_VOLUME_SIZE, NOISE_VOLUME_SIZE, 1, NoiseVolume.data());
     }
 
     void StartRender(SceneObject* pSceneObject, GLMCameraFirstPerson* pCamera, const Explosion& e)
@@ -99,6 +108,8 @@ public:
         m_explosionTech.SetCameraWorldPos(m_pCurCamera->GetPos());
         m_explosionTech.SetCenter(e.m_pos);
         m_explosionTech.SetRadius(e.m_radius);
+        m_explosionTech.SetNoiseTexUnit(NOISE_VOLUME_TEXTURE_UNIT_INDEX);
+        m_noiseTex.Bind(NOISE_VOLUME_TEXTURE_UNIT);
     }
 
 
@@ -107,6 +118,7 @@ public:
         m_pCurSceneObject = NULL;
         m_pCurCamera = NULL;
     }
+
 
     virtual void SetWorldMatrix_CB(const Matrix4f& World)
     {
@@ -128,6 +140,8 @@ private:
     ExplosionTechnique m_explosionTech;
     SceneObject* m_pCurSceneObject = NULL;
     GLMCameraFirstPerson* m_pCurCamera = NULL;
+    GLTextureConfig m_noiseTexConfig = GLTextureConfig(GL_REPEAT, 1, true, false);
+    Texture m_noiseTex;    
 };
 
 

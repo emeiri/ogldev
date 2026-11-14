@@ -34,6 +34,7 @@ public:
     void SetCameraWorldPos(const Vector3f& CameraWorldPos);
     void SetCenter(const Vector3f& Center);
     void SetRadius(float Radius);
+    void SetNoiseTexUnit(unsigned int TextureUnit);
 
 private:
     bool InitCommon();
@@ -43,5 +44,6 @@ private:
     DEF_LOC(gCameraWorldPos);
     DEF_LOC(gCenter);
     DEF_LOC(gRadius);
+    DEF_LOC(gNoiseTex);
 };
 

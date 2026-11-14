@@ -48,6 +48,9 @@ public:
         m_pScene->GetConfig()->ControlBloom(true);
 
         Explosion explosion;
+        explosion.m_pos = glm::vec3(0.0f, 0.0f, 10.0f);
+        explosion.m_radius = 1.0f;
+        explosion.m_displacement = 1.0f;
         m_pScene->GetExplosions().push_back(explosion);
 
         m_pRenderingSystem->SetScene(m_pScene);

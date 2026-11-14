@@ -23,6 +23,7 @@ layout(location = 0) out vec4 FragColor;
 uniform vec3 gCameraWorldPos;
 uniform vec3 gCenter;
 uniform float gRadius;      // m_radius + m_displacement (the bounding radius)
+uniform sampler3D gNoiseTex;
 
 in vec3 WorldPos;
 
@@ -64,13 +65,14 @@ void main()
 
     // Step 1: fixed-step march from tNear to tFar
     const int NUM_STEPS = 64;
-    float StepSize = (tFar - tNear) / float(NUM_STEPS);
+    float StepSize = (tFar - tNear) / float(NUM_STEPS);    
 
     for (int i = 0; i < NUM_STEPS; i++) {
         vec3 p = O + D * (tNear + (float(i) + 0.5) * StepSize);
+        float noise = texture(gNoiseTex, p).r;
         float d = length(p - gCenter) - gRadius;     // the "real" sphere SDF goes here
         if (d < 0.0) {
-            FragColor = vec4(1.0, 0.5, 0.1, 1.0);
+            FragColor = vec4(noise, noise, noise, 1.0);
             return;
         }
     }
