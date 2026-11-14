@@ -377,9 +377,11 @@ struct Explosion {
     float m_displacement = 0.5f;
     float m_noiseScale = 0.4f;
     float m_speed = 0.1f;
-    float m_age = 0.0f;
+    float m_lifeTimeInSeconds = 2.0f;
     EXPLOSION_SHAPE m_shape = EXPLOSION_SHAPE_SPHERE;
-    int m_gradientTex = -1;
+    float m_age = 0.0f;    // 0.0 - 1.0, 1.0 means the explosion is dead/respawned
+    bool m_pauseAge = false;  // if true, the explosion will not age and will stay alive until removed
+    //int m_gradientTex = -1;
 };
 
 class Scene {

@@ -53,6 +53,7 @@ bool ExplosionTechnique::Init()
     GET_UNIFORM(gDisplacement);
     GET_UNIFORM(gNoiseScale);
     GET_UNIFORM(gSpeed);
+    GET_UNIFORM(gAge);
 
     return InitCommon();
 }
@@ -153,3 +154,8 @@ void ExplosionTechnique::SetSpeed(float Speed)
     glUniform1f(m_gSpeedLoc, Speed);
 }
 
+
+void ExplosionTechnique::SetAge(float Age)
+{
+    glUniform1f(m_gAgeLoc, Age);
+}

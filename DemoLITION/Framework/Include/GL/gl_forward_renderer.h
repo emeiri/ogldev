@@ -140,7 +140,7 @@ private:
 
     void HandleEmptyRenderList(GLScene* pScene);
     void RenderTerrain(SceneConfig* pConfig);
-    void ExecuteRenderGraph(GLScene* pScene, void* pWindow, double TotalRuntime);
+    void ExecuteRenderGraph(GLScene* pScene, void* pWindow, double DeltaTime, double TotalRuntime);
     void PickingPass(void* pWindow, GLScene* pScene);
     void PickingRenderScene(GLScene* pScene);
     int GetPickedObjectIndex(void* pWindow, GLScene* pScene);
@@ -153,7 +153,7 @@ private:
     void PostProcessPass(GLScene* pScene);
     void NormalPass(GLScene* pScene);
     void LightingPass(GLScene* pScene, double TotalRuntime);
-    void ExplosionPass(GLScene* pScene, double TotalRuntime);
+    void ExplosionPass(GLScene* pScene, double DeltaTime, double TotalRuntime);
     void LightingPassFBOSetup(GLScene* pScene);
     void HDRPassGPU(float& AvgLogLum, float& Exposure);
     void HDRPassCPU(float& AvgLogLum, float& Exposure);

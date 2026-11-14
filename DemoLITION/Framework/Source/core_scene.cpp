@@ -625,7 +625,11 @@ void CoreScene::ExplosionGUI()
                         ImGui::SliderFloat("Displacement", &explosion.m_displacement, 0.0f, 1.5f);
                         ImGui::SliderFloat("Scale", &explosion.m_noiseScale, 0.05f, 2.0f, "%.3f", ImGuiSliderFlags_Logarithmic);
                         ImGui::SliderFloat("Speed", &explosion.m_speed, 0.0f, 1.0f);
-                        ImGui::SliderFloat("Age", &explosion.m_age, 0.0f, 1.0f);
+                        ImGui::SliderFloat("Life Time (s)", &explosion.m_lifeTimeInSeconds, 0.1f, 10.0f);
+                        ImGui::Checkbox("Pause Age", &explosion.m_pauseAge);
+                        if (explosion.m_pauseAge) {
+                            ImGui::SliderFloat("Age", &explosion.m_age, 0.0f, 1.0f);
+                        }
                         ImGui::TreePop();
                     }
                 }

@@ -33,6 +33,7 @@ uniform float gPersistence = 0.5;
 uniform float gLacunarity = 2.0;
 uniform float gDisplacement = 0.5;
 uniform float gSpeed = 1.0;
+uniform float gAge = 0.0;
 
 in vec3 WorldPos;
 
@@ -98,14 +99,16 @@ void main()
 
     vec3 Color = vec3(0.0);
     float alpha = 0.0;
+    float Fade = 1.0 - smoothstep(0.8, 1.0, gAge);
 
     for (int i = 0; i < gNumSteps; i++) {
         vec3 p = O + D * (tNear + (float(i) + 0.5) * StepSize);
         float n = FractalNoise(p);
         float d = length(p - gCenter) - gRadius - n * gDisplacement;
         if (d < 0.0) {
-            float t = clamp(n * 0.8 + 0.5, 0.0, 1.0);  
-            vec4 Gradient = texture(gGradientTex, vec2(t, 0.5));
+            float t = clamp(n * 0.8 + 0.5 - gAge * 0.6, 0.0, 1.0);  
+            vec4 Gradient = texture(gGradientTex, vec2(t, 0.5));            
+            Gradient.a *= Fade;
             Color += (1 - alpha) * Gradient.a * Gradient.rgb; 
             alpha += (1 - alpha) * Gradient.a; 
             if (alpha > 0.99) {

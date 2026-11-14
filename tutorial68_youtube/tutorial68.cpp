@@ -59,6 +59,14 @@ public:
 
     void OnFrame(double DeltaTime)
     {
+        for (Explosion& e : m_pScene->GetExplosions()) {
+            if (!e.m_pauseAge) {
+                e.m_age += (float)DeltaTime / e.m_lifeTimeInSeconds;
+                if (e.m_age > 1.0f) {
+                    e.m_age = 0.0f;
+                }
+            }
+        }
     }
 
 

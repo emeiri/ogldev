@@ -44,6 +44,7 @@ public:
     void SetDisplacement(float Displacement);
     void SetNoiseScale(float NoiseScale);
     void SetSpeed(float Speed);
+    void SetAge(float Age);
 
 private:
     bool InitCommon();
@@ -63,5 +64,6 @@ private:
     DEF_LOC(gDisplacement);
     DEF_LOC(gNoiseScale);
     DEF_LOC(gSpeed);
+    DEF_LOC(gAge);
 };
 

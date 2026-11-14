@@ -128,11 +128,15 @@ public:
     void SetExplosion(const Explosion& e)
     {
         m_explosionTech.SetCenter(e.m_pos);
-        m_explosionTech.SetRadius(e.m_radius);
-        m_explosionTech.SetDisplacement(e.m_displacement);
+
+        float Growth = 1 - powf(1 - e.m_age, 3.0f);
+        float Radius = e.m_radius * glm::mix(0.2f, 1.0f, Growth);
+        float Displacement = e.m_displacement * glm::mix(0.2f, 1.0f, Growth);
+        m_explosionTech.SetRadius(Radius);
+        m_explosionTech.SetDisplacement(Displacement);
         m_explosionTech.SetNoiseScale(e.m_noiseScale);
         m_explosionTech.SetSpeed(e.m_speed);
-        //m_explosionTech.SetAge(e.m_age);
+        m_explosionTech.SetAge(e.m_age);
     }
 
 
@@ -523,7 +527,7 @@ void ForwardRenderer::Render(void* pWindow, GLScene* pScene, GameCallbacks* pGam
     if (NoExplosions && NoRenderList) {
         HandleEmptyRenderList(pScene);        
     } else {
-        ExecuteRenderGraph(pScene, pWindow,TotalRuntime);
+        ExecuteRenderGraph(pScene, pWindow, DeltaTime, TotalRuntime);
     }
 
     pGameCallbacks->OnFrameEnd();
@@ -532,7 +536,7 @@ void ForwardRenderer::Render(void* pWindow, GLScene* pScene, GameCallbacks* pGam
 }
 
 
-void ForwardRenderer::ExecuteRenderGraph(GLScene* pScene, void* pWindow, double TotalRuntime)
+void ForwardRenderer::ExecuteRenderGraph(GLScene* pScene, void* pWindow, double DeltaTime, double TotalRuntime)
 {
     if (pScene->GetConfig()->IsPickingEnabled()) {
         PickingPass(pWindow, pScene);
@@ -547,7 +551,7 @@ void ForwardRenderer::ExecuteRenderGraph(GLScene* pScene, void* pWindow, double 
 
     LightingPass(pScene, TotalRuntime);
 
-    ExplosionPass(pScene, TotalRuntime);
+    ExplosionPass(pScene, DeltaTime, TotalRuntime);
 
     PostProcessPass(pScene);
 };
@@ -1124,7 +1128,7 @@ void ForwardRenderer::HDRPassCPU(float& AvgLogLum, float& Exposure)
 }
 
 
-void ForwardRenderer::ExplosionPass(GLScene* pScene, double TotalRuntime)
+void ForwardRenderer::ExplosionPass(GLScene* pScene, double DeltaTime, double TotalRuntime)
 {
     if (pScene->GetExplosions().size() == 0) {
         return;
@@ -1158,7 +1162,7 @@ void ForwardRenderer::ExplosionPass(GLScene* pScene, double TotalRuntime)
     gExplosionRenderCallbacks.StartRender(&ExplosionSceneObject, m_pCurCamera, 
                                           (float)TotalRuntime, pScene->GetConfig()->GetExplosionsConfig());
 
-    for (const Explosion& e : pScene->GetExplosions()) {
+    for (Explosion& e : pScene->GetExplosions()) {
         ExplosionSceneObject.SetPosition(Vector3f(e.m_pos));
         ExplosionSceneObject.SetScale(Vector3f(e.m_radius + e.m_displacement));
         gExplosionRenderCallbacks.SetExplosion(e);
