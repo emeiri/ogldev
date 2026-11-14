@@ -1,6 +1,6 @@
 /*
 
-        Copyright 2024 Etay Meiri
+        Copyright 2026 Etay Meiri
 
     This program is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
@@ -24,6 +24,7 @@ uniform vec3 gCameraWorldPos;
 uniform vec3 gCenter;
 uniform float gRadius;
 uniform sampler3D gNoiseTex;
+uniform sampler2D gGradientTex;
 uniform int gNumSteps = 64;
 uniform int gNumOctaves = 4;
 uniform float gTime = 1.0;
@@ -93,18 +94,29 @@ void main()
         discard;
     }
 
-    float StepSize = (tFar - tNear) / float(gNumSteps);    
+    float StepSize = (tFar - tNear) / float(gNumSteps);   
+
+    vec3 Color = vec3(0.0);
+    float alpha = 0.0;
 
     for (int i = 0; i < gNumSteps; i++) {
         vec3 p = O + D * (tNear + (float(i) + 0.5) * StepSize);
-        float noise = texture(gNoiseTex, p * gNoiseScale).r;
         float n = FractalNoise(p);
         float d = length(p - gCenter) - gRadius - n * gDisplacement;
         if (d < 0.0) {
-            FragColor = vec4(vec3(n * 0.5 + 0.5), 1.0);
-            return;
+            float t = clamp(n * 0.8 + 0.5, 0.0, 1.0);  
+            vec4 Gradient = texture(gGradientTex, vec2(t, 0.5));
+            Color += (1 - alpha) * Gradient.a * Gradient.rgb; 
+            alpha += (1 - alpha) * Gradient.a; 
+            if (alpha > 0.99) {
+                break;
+            }
         }
     }
 
-    discard;
+    if (alpha <= 0.0) {
+        discard;
+    }
+
+    FragColor = vec4(Color, alpha);
 }

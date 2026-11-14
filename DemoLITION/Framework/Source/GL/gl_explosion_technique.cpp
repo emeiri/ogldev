@@ -48,6 +48,7 @@ bool ExplosionTechnique::Init()
     GET_UNIFORM(gCenter);
     GET_UNIFORM(gRadius);
     GET_UNIFORM(gNoiseTex);
+    GET_UNIFORM(gGradientTex);
     GET_UNIFORM(gTime);
     GET_UNIFORM(gDisplacement);
     GET_UNIFORM(gNoiseScale);
@@ -120,6 +121,12 @@ void ExplosionTechnique::SetRadius(float Radius)
 void ExplosionTechnique::SetNoiseTexUnit(unsigned int TextureUnit)
 {
     glUniform1i(m_gNoiseTexLoc, TextureUnit);
+}
+
+
+void ExplosionTechnique::SetGradientTexUnit(unsigned int TextureUnit)
+{
+    glUniform1i(m_gGradientTexLoc, TextureUnit);
 }
 
 

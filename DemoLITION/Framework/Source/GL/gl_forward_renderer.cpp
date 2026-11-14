@@ -23,6 +23,7 @@
 #include "GL/gl_model.h"
 #include "GL/gl_explosion_technique.h"
 #include "Services/perlin.h"
+#include "Services/gradient.h"
 
 
 #define SHADOW_MAP_WIDTH 2048
@@ -80,11 +81,12 @@ static bool IsLightingPass(RENDER_PASS RenderPass)
 
 
 #define NOISE_VOLUME_SIZE 32
+#define GRADIENT_LUT_SIZE 256
 
 class ExplosionRenderCallbacks : public DemolitionRenderCallbacks
 {
 public:
-    ExplosionRenderCallbacks() : m_noiseTex(GL_TEXTURE_3D, &m_noiseTexConfig)
+    ExplosionRenderCallbacks() : m_noiseTex(GL_TEXTURE_3D, &m_noiseTexConfig), m_gradientTex(GL_TEXTURE_2D, &m_gradientTexConfig)
     {
     }
 
@@ -97,10 +99,15 @@ public:
 
         m_explosionTech.Enable();
         m_explosionTech.SetNoiseTexUnit(NOISE_VOLUME_TEXTURE_UNIT_INDEX);
+        m_explosionTech.SetGradientTexUnit(GRADIENT_LUT_TEXTURE_UNIT_INDEX);
 
         std::vector<float> NoiseVolume;
         CreateNoiseVolume(NOISE_VOLUME_SIZE, NoiseVolume, false);
         m_noiseTex.Load3D(NOISE_VOLUME_SIZE, NOISE_VOLUME_SIZE, NOISE_VOLUME_SIZE, 1, NoiseVolume.data());
+
+        std::vector<glm::vec4> GradientLUT;
+        CreateFireGradient(GradientLUT, GRADIENT_LUT_SIZE);
+        m_gradientTex.Load(GRADIENT_LUT_SIZE, 1, 4, GradientLUT.data());
     }
 
     void StartRender(SceneObject* pSceneObject, GLMCameraFirstPerson* pCamera, float Time, const ExplosionsConfig& Config)
@@ -115,6 +122,7 @@ public:
         m_explosionTech.SetPersistence(Config.m_persistence);
         m_explosionTech.SetLacunarity(Config.m_lacunarity);
         m_noiseTex.Bind(NOISE_VOLUME_TEXTURE_UNIT);
+        m_gradientTex.Bind(GRADIENT_LUT_TEXTURE_UNIT);
     }
 
     void SetExplosion(const Explosion& e)
@@ -155,8 +163,10 @@ private:
     ExplosionTechnique m_explosionTech;
     SceneObject* m_pCurSceneObject = NULL;
     GLMCameraFirstPerson* m_pCurCamera = NULL;
-    GLTextureConfig m_noiseTexConfig = GLTextureConfig(GL_REPEAT, 1, true, false);
-    Texture m_noiseTex;    
+    GLTextureConfig m_noiseTexConfig = GLTextureConfig(GL_REPEAT, 1, true, false);    
+    Texture m_noiseTex;
+    GLTextureConfig m_gradientTexConfig = GLTextureConfig(GL_CLAMP_TO_EDGE, 4, true, false);
+    Texture m_gradientTex;
 };
 
 

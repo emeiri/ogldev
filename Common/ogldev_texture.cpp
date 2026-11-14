@@ -108,8 +108,6 @@ void Texture::Load(int Width, int Height, int BPP, const void* pData)
 
     if (m_config.m_numChannels == 1) {
         if (m_config.m_isFloat) {
-            // STB duplicates monochrome grayscale data across 3 distinct color 
-            // channels(RGB) in the physical file header to ensure compliance with the hdr format
             m_imageBPP = 1;
         } else {
             NOT_IMPLEMENTED;

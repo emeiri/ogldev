@@ -39,6 +39,7 @@ public:
     void SetCenter(const Vector3f& Center);
     void SetRadius(float Radius);
     void SetNoiseTexUnit(unsigned int TextureUnit);
+    void SetGradientTexUnit(unsigned int TextureUnit);
     void SetTime(float Time);
     void SetDisplacement(float Displacement);
     void SetNoiseScale(float NoiseScale);
@@ -57,6 +58,7 @@ private:
     DEF_LOC(gCenter);
     DEF_LOC(gRadius);
     DEF_LOC(gNoiseTex);
+    DEF_LOC(gGradientTex);
     DEF_LOC(gTime);
     DEF_LOC(gDisplacement);
     DEF_LOC(gNoiseScale);

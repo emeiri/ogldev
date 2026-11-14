@@ -58,6 +58,8 @@
 #define PROJECTED_TEXTURE_UNIT_INDEX                18
 #define NOISE_VOLUME_TEXTURE_UNIT                   GL_TEXTURE19
 #define NOISE_VOLUME_TEXTURE_UNIT_INDEX             19
+#define GRADIENT_LUT_TEXTURE_UNIT                   GL_TEXTURE20
+#define GRADIENT_LUT_TEXTURE_UNIT_INDEX             20
 
 #define DEPTH_TEXTURE_UNIT                          SHADOW_TEXTURE_UNIT
 #define DEPTH_TEXTURE_UNIT_INDEX                    SHADOW_TEXTURE_UNIT_INDEX
