@@ -64,10 +64,10 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <None Include="..\..\..\DemoLITION\Framework\Shaders\GL\forward_lighting.vs">
+    <None Include="..\..\..\DemoLITION\Framework\Shaders\GL\explosion.fs">
       <Filter>Shaders</Filter>
     </None>
-    <None Include="..\..\..\DemoLITION\Framework\Shaders\GL\forward_lighting.fs">
+    <None Include="..\..\..\DemoLITION\Framework\Shaders\GL\explosion.vs">
       <Filter>Shaders</Filter>
     </None>
   </ItemGroup>

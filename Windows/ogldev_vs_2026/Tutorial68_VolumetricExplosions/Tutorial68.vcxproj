@@ -39,13 +39,13 @@
     <ClInclude Include="..\..\..\Common\3rdparty\ImGui\GLFW\imstb_truetype.h" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="..\..\..\DemoLITION\Framework\Shaders\GL\forward_lighting.fs" />
-    <None Include="..\..\..\DemoLITION\Framework\Shaders\GL\forward_lighting.vs" />
-  </ItemGroup>
-  <ItemGroup>
     <ProjectReference Include="..\DemoLITION\DemoLITION.vcxproj">
       <Project>{892bd692-485d-4406-8d87-43eb0f16f290}</Project>
     </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\..\DemoLITION\Framework\Shaders\GL\explosion.fs" />
+    <None Include="..\..\..\DemoLITION\Framework\Shaders\GL\explosion.vs" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>16.0</VCProjectVersion>
