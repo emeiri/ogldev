@@ -666,6 +666,15 @@ void CoreScene::ExplosionGUI()
                         if (explosion.m_pauseAge) {
                             ImGui::SliderFloat("Age", &explosion.m_age, 0.0f, 1.0f);
                         }
+
+                        ImGui::Text("Self Shadowing:");
+                        ImGui::Checkbox("Enabled", &explosion.m_selfShadow.m_enabled);
+
+                        if (explosion.m_selfShadow.m_enabled) {
+                            ImGui::SliderInt("Num Light Steps", &explosion.m_selfShadow.m_numSteps, 1, 10);
+                            ImGui::SliderFloat("Absorption", &explosion.m_selfShadow.m_absorption, 0.1f, 4.0f);
+                            ImGui::SliderFloat("Ambient", &explosion.m_selfShadow.m_ambient, 0.0f, 1.0f);
+                        }
                         ImGui::TreePop();
                     }
                 }

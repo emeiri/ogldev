@@ -62,6 +62,11 @@ bool ExplosionTechnique::Init()
     GET_UNIFORM(gInvViewProj);
     GET_UNIFORM(gShape);
     GET_UNIFORM(gConeHeight);
+    GET_UNIFORM(gSelfShadowNumSteps);
+    GET_UNIFORM(gSelfShadowAbsorption);
+    GET_UNIFORM(gSelfShadowAmbient);
+    GET_UNIFORM(gLightDir);
+    GET_UNIFORM(gLightColor);
 
     return InitCommon();
 }
@@ -215,4 +220,27 @@ void ExplosionTechnique::SetBoxSize(const glm::vec3& BoxSize)
 void ExplosionTechnique::SetTorusRadii(const glm::vec2& TorusRadii)
 {
     glUniform2f(m_gTorusRadiiLoc, TorusRadii.x, TorusRadii.y);
+}
+
+
+void ExplosionTechnique::SetSelfShadowing(int NumSteps, float Absorption, float Ambient)
+{
+    glUniform1i(m_gSelfShadowNumStepsLoc, NumSteps);
+    glUniform1f(m_gSelfShadowAbsorptionLoc, Absorption);
+    glUniform1f(m_gSelfShadowAmbientLoc, Ambient);
+}
+
+
+void ExplosionTechnique::SetLightDir(const glm::vec3& LightDir)
+{
+    if (LightDir.x != 0.0f || LightDir.y != 0.0f || LightDir.z != 0.0f) {
+        glm::vec3 NormalizedLightDir = -glm::normalize(LightDir);
+        glUniform3f(m_gLightDirLoc, NormalizedLightDir.x, NormalizedLightDir.y, NormalizedLightDir.z);
+    }
+}
+
+
+void ExplosionTechnique::SetLightColor(const glm::vec3& LightColor)
+{
+    glUniform3f(m_gLightColorLoc, LightColor.x, LightColor.y, LightColor.z);
 }

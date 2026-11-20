@@ -50,6 +50,11 @@ uniform int gShape = SHAPE_SPHERE;
 uniform float gConeHeight = 1.0;
 uniform vec3 gHalfBoxSize = vec3(1.0);
 uniform vec2 gTorusRadii = vec2(1.0, 0.5);
+uniform vec3 gLightDir;
+uniform vec3 gLightColor;
+uniform int gSelfShadowNumSteps = 0;
+uniform float gSelfShadowAbsorption = 0.0;
+uniform float gSelfShadowAmbient = 0.0;
 
 in vec3 WorldPos;
 
@@ -183,6 +188,25 @@ float ShapeDistance(vec3 p)          // p relative to the centre
 }
 
 
+float LightTransmittance(vec3 p)
+{
+    // How far until we leave the bounding sphere toward the light
+    float tN, tF;
+    CalcSphereIntersection(p, gLightDir, gCenter, gBoundingRadius, tN, tF);
+    float StepLen = tF / float(gSelfShadowNumSteps);
+
+    float Density = 0.0;
+    for (int j = 1; j <= gSelfShadowNumSteps; j++) {
+        vec3 q = p + gLightDir * (StepLen * float(j));
+        float d = ShapeDistance(q - gCenter) - FractalNoise(q) * gDisplacement;
+        Density += clamp(-d / (0.1 * gBoundingRadius), 0.0, 1.0);   // soft "how far inside"
+    }
+
+    return exp(-gSelfShadowAbsorption * Density * StepLen);   // Beer-Lambert
+}
+
+
+
 void main()
 {
     vec3 O = gCameraWorldPos;
@@ -220,7 +244,17 @@ void main()
             float t = clamp(n * 0.8 + 0.5 - gAge * 0.6, 0.0, 1.0);  
             vec4 Gradient = texture(gGradientTex, vec2(t, 0.5));            
             Gradient.a *= Fade;
-            Color += (1 - alpha) * Gradient.a * Gradient.rgb; 
+            vec3 Sample = Gradient.rgb;
+
+            if (gSelfShadowNumSteps > 0) {
+                float T = LightTransmittance(p);
+                vec3 SmokeAlbedo = vec3(0.2);
+                vec3 Smoke = SmokeAlbedo * gLightColor * (gSelfShadowAmbient + (1.0 - gSelfShadowAmbient) * T);
+                float Emissive = smoothstep(0.2, 0.45, t);
+                Sample = mix(Smoke, Gradient.rgb, Emissive);
+            }
+
+            Color += (1 - alpha) * Gradient.a * Sample; 
             alpha += (1 - alpha) * Gradient.a; 
 
             if (alpha > 0.99 || s >= tMax) {

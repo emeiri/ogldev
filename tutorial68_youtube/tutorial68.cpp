@@ -60,6 +60,13 @@ public:
         explosion.m_pos = glm::vec3(3.0f, 2.0f, 0.0f);
         m_pScene->GetExplosions().push_back(explosion);
 
+        DirectionalLight DirLight;
+        DirLight.Color = Vector3f(1.0f, 1.0f, 1.0f);
+        DirLight.AmbientIntensity = 0.2f;
+        DirLight.DiffuseIntensity = 0.8f;
+        DirLight.WorldDirection = Vector3f(1.0f, -1.0f, 0.0f);
+        m_pScene->GetDirLights().push_back(DirLight);
+
         m_pRenderingSystem->SetScene(m_pScene);
 
         m_pRenderingSystem->Execute();

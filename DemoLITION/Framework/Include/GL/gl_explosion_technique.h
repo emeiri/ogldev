@@ -54,6 +54,9 @@ public:
     void SetConeHeight(float ConeHeight);
     void SetBoxSize(const glm::vec3& BoxSize);
     void SetTorusRadii(const glm::vec2& TorusRadii);
+    void SetSelfShadowing(int NumSteps, float Absorption, float Ambient);
+    void SetLightDir(const glm::vec3& LightDir);
+    void SetLightColor(const glm::vec3& LightColor);
 
 private:
     bool InitCommon();
@@ -82,5 +85,10 @@ private:
     DEF_LOC(gConeHeight);
     DEF_LOC(gHalfBoxSize);
     DEF_LOC(gTorusRadii);
+    DEF_LOC(gSelfShadowNumSteps);
+    DEF_LOC(gSelfShadowAbsorption);
+    DEF_LOC(gSelfShadowAmbient);
+    DEF_LOC(gLightDir);
+    DEF_LOC(gLightColor);
 };
 

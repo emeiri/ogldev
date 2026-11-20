@@ -160,8 +160,13 @@ public:
         m_gradientTex.Load(GRADIENT_LUT_SIZE, 1, 4, GradientLUT.data());
     }
 
-    void StartRender(SceneObject* pSceneObject, GLMCameraFirstPerson* pCamera, float Time, 
-                     const ExplosionsConfig& Config, Framebuffer& hdrFBO)
+    void StartRender(SceneObject* pSceneObject, 
+                     GLMCameraFirstPerson* pCamera, 
+                     float Time, 
+                     const ExplosionsConfig& Config, 
+                     Framebuffer& hdrFBO, 
+                     const glm::vec3& LightDir,
+                     const glm::vec3& LightColor)
     {
         m_pCurSceneObject = pSceneObject;
         m_pCurCamera = pCamera;
@@ -173,6 +178,8 @@ public:
         m_explosionTech.SetPersistence(Config.m_persistence);
         m_explosionTech.SetLacunarity(Config.m_lacunarity);
         m_explosionTech.SetHeatMap(Config.m_isHeatMap);
+        m_explosionTech.SetLightDir(LightDir);
+        m_explosionTech.SetLightColor(LightColor);
         m_noiseTex.Bind(NOISE_VOLUME_TEXTURE_UNIT);
         m_gradientTex.Bind(GRADIENT_LUT_TEXTURE_UNIT);
         hdrFBO.BindDepthForReading(DEPTH_TEXTURE_UNIT);
@@ -221,6 +228,15 @@ public:
         
         float BoundingRadius = CalcBoundingRadius(e);
         m_explosionTech.SetBoundingRadius(BoundingRadius);
+
+        if (e.m_selfShadow.m_enabled) {
+            m_explosionTech.SetSelfShadowing(e.m_selfShadow.m_numSteps, 
+                                             e.m_selfShadow.m_absorption, 
+                                             e.m_selfShadow.m_ambient);
+        } else {
+            m_explosionTech.SetSelfShadowing(0, 0.0f, 0.0f);
+        }
+
     }
 
 
@@ -1277,9 +1293,21 @@ void ForwardRenderer::ExplosionPass(GLScene* pScene, double DeltaTime, double To
             return glm::dot(CameraToExplosionA, CameraToExplosionA) > glm::dot(CameraToExplosionB, CameraToExplosionB);
         });
 
-    gExplosionRenderCallbacks.StartRender(&ExplosionSceneObject, m_pCurCamera, 
-                                          (float)TotalRuntime, pScene->GetConfig()->GetExplosionsConfig(),
-                                          m_hdrFBO);
+    glm::vec3 LightDir(0.0f);
+    glm::vec3 LightColor(0.0f);
+    
+    if (pScene->GetDirLights().size() > 0) {
+        LightDir = pScene->GetDirLights()[0].WorldDirection.ToGLM();
+        LightColor = pScene->GetDirLights()[0].Color.ToGLM() * pScene->GetDirLights()[0].DiffuseIntensity;
+    } 
+
+    gExplosionRenderCallbacks.StartRender(&ExplosionSceneObject, 
+                                          m_pCurCamera, 
+                                          (float)TotalRuntime, 
+                                          pScene->GetConfig()->GetExplosionsConfig(),
+                                          m_hdrFBO,
+                                          LightDir,
+                                          LightColor);
 
     for (const Explosion* e : SortedExplosions) {
         ExplosionSceneObject.SetPosition(Vector3f(e->m_pos));

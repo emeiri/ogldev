@@ -390,6 +390,12 @@ struct Explosion {
     float m_coneHeight = 1.0f;   // only used for cone explosions
     glm::vec3 m_boxSize = glm::vec3(1.0f);   // only used for box explosions
     glm::vec2 m_torusRadii = glm::vec2(1.0f, 0.5f);   // only used for torus explosions
+    struct {
+        bool m_enabled = false;
+        int m_numSteps = 6;
+        float m_absorption = 4.0f;
+        float m_ambient = 0.1f;
+    } m_selfShadow;
     //int m_gradientTex = -1;
 };
 
