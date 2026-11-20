@@ -21,6 +21,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
+#include <algorithm>
 
 #include "demolition.h"
 #include "demolition_base_gl_app.h"
@@ -44,22 +45,20 @@ public:
         ModelLoadFlags flags;
         flags.ConvertToLeftHanded = true;
         m_pScene = m_pRenderingSystem->CreateScene(AssetPath, flags);
-        m_pRenderingSystem->SetScene(m_pScene);
       //  m_pScene->SetClearColor(Vector4f(0.0f, 1.0f, 0.0f, 1.0f));
 
         m_pScene->GetConfig()->ControlHDR(true);
         m_pScene->GetConfig()->ControlBloom(true);
 
         Explosion explosion;
-        explosion.m_pos = glm::vec3(5.0f, 0.0f, 0.0f);
+        explosion.m_pos = glm::vec3(2.0f, 0.0f, 0.0f);
         m_pScene->GetExplosions().push_back(explosion);
 
-        explosion.m_pos = glm::vec3(4.0f, 1.0f, 0.0f);
+        explosion.m_pos = glm::vec3(1.0f, 1.0f, 0.0f);
         m_pScene->GetExplosions().push_back(explosion);
 
         explosion.m_pos = glm::vec3(3.0f, 2.0f, 0.0f);
         m_pScene->GetExplosions().push_back(explosion);
-
 
         m_pRenderingSystem->SetScene(m_pScene);
 

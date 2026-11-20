@@ -1182,14 +1182,29 @@ void ForwardRenderer::ExplosionPass(GLScene* pScene, double DeltaTime, double To
     glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
     glEnable(GL_BLEND);
 
+    std::vector<Explosion*> SortedExplosions(pScene->GetExplosions().size());
+
+    for (size_t i = 0; i < pScene->GetExplosions().size(); i++) {
+        SortedExplosions[i] = &pScene->GetExplosions()[i];
+    }
+
+    glm::vec3 CameraPos = m_pCurCamera->GetPosition();
+
+    std::sort(SortedExplosions.begin(), SortedExplosions.end(),
+        [&CameraPos](Explosion* a, Explosion* b) {
+            glm::vec3 CameraToExplosionA = a->m_pos - CameraPos;
+            glm::vec3 CameraToExplosionB = b->m_pos - CameraPos;
+            return glm::dot(CameraToExplosionA, CameraToExplosionA) > glm::dot(CameraToExplosionB, CameraToExplosionB);
+        });
+
     gExplosionRenderCallbacks.StartRender(&ExplosionSceneObject, m_pCurCamera, 
                                           (float)TotalRuntime, pScene->GetConfig()->GetExplosionsConfig(),
                                           m_hdrFBO);
 
-    for (Explosion& e : pScene->GetExplosions()) {
-        ExplosionSceneObject.SetPosition(Vector3f(e.m_pos));
-        ExplosionSceneObject.SetScale(Vector3f(e.m_radius + e.m_displacement));
-        gExplosionRenderCallbacks.SetExplosion(e);
+    for (Explosion* e : SortedExplosions) {
+        ExplosionSceneObject.SetPosition(Vector3f(e->m_pos));
+        ExplosionSceneObject.SetScale(Vector3f(e->m_radius + e->m_displacement));
+        gExplosionRenderCallbacks.SetExplosion(*e);
         pExplosionModel->Render(&gExplosionRenderCallbacks);
     }
 

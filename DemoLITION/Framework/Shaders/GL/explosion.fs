@@ -126,8 +126,8 @@ void main()
     }
 
     int i;
-    
-    for (i = 0; i < MaxIterations && s < tFar; i++) {
+
+    for (i = 0; i < MaxIterations && s <= tMax; i++) {
         vec3 p = O + D * s;
         float n = FractalNoise(p);
         float d = length(p - gCenter) - gRadius - n * gDisplacement;
@@ -141,11 +141,12 @@ void main()
             Gradient.a *= Fade;
             Color += (1 - alpha) * Gradient.a * Gradient.rgb; 
             alpha += (1 - alpha) * Gradient.a; 
-            if (alpha > 0.99) {
+
+            if (alpha > 0.99 || s >= tMax) {
                 break;
             }
-            s += InsideStep;
-            s = min(s, tMax);
+
+            s = min(s + InsideStep, tMax);
         }
     }    
 
