@@ -619,9 +619,45 @@ void CoreScene::ExplosionGUI()
                     std::string str = "[" + std::to_string(i) + "]";
                     if (ImGui::TreeNode(str.c_str())) {
                         Explosion& explosion = m_explosions[i];
+
+                        ImGui::Text("Shape:");
+                        ExplosionShape Shape = explosion.m_shape;
+                        ImGui::RadioButton("Sphere", (int*)&Shape, EXPLOSION_SHAPE_SPHERE);
+                        ImGui::SameLine();
+                        ImGui::RadioButton("Cone", (int*)&Shape, EXPLOSION_SHAPE_CONE);
+                        ImGui::SameLine();
+                        ImGui::RadioButton("Cylinder", (int*)&Shape, EXPLOSION_SHAPE_CYLINDER);
+                        ImGui::SameLine();
+                        ImGui::RadioButton("Box", (int*)&Shape, EXPLOSION_SHAPE_BOX);
+                        ImGui::SameLine();
+                        ImGui::RadioButton("Torus", (int*)&Shape, EXPLOSION_SHAPE_TORUS);
+                        ImGui::SameLine();
+                      //  ImGui::RadioButton("Cluster", (int*)&Shape, EXPLOSION_SHAPE_CLUSTER);
+                        explosion.m_shape = Shape;
+
                         ImGui::Text("Position: %.3f, %.3f, %.3f", explosion.m_pos.x, explosion.m_pos.y, explosion.m_pos.z);
                         ImGui::SliderFloat3("Position", &explosion.m_pos.x, -20.0f, 20.0f);
-                        ImGui::SliderFloat("Radius", &explosion.m_radius, 0.1f, 5.0f);
+                        
+                        switch (explosion.m_shape) {
+                        case EXPLOSION_SHAPE_CONE:
+                        case EXPLOSION_SHAPE_CYLINDER:
+                            ImGui::SliderFloat("Cone Height", &explosion.m_coneHeight, 0.1f, 5.0f);
+                        case EXPLOSION_SHAPE_SPHERE:
+                            ImGui::SliderFloat("Radius", &explosion.m_radius, 0.1f, 5.0f);
+                            break;
+
+                        case EXPLOSION_SHAPE_BOX:
+                            ImGui::SliderFloat3("Box Size", &explosion.m_boxSize.x, 0.1f, 5.0f);
+                            break;
+
+                        case EXPLOSION_SHAPE_TORUS:
+                            ImGui::SliderFloat2("Torus Radii", &explosion.m_torusRadii.x, 0.1f, 5.0f);
+                            break;
+
+                        default:
+                            break;
+                        }
+
                         ImGui::SliderFloat("Displacement", &explosion.m_displacement, 0.0f, 1.5f);
                         ImGui::SliderFloat("Scale", &explosion.m_noiseScale, 0.05f, 2.0f, "%.3f", ImGuiSliderFlags_Logarithmic);
                         ImGui::SliderFloat("Speed", &explosion.m_speed, 0.0f, 1.0f);

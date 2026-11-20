@@ -47,16 +47,21 @@ bool ExplosionTechnique::Init()
     GET_UNIFORM(gLacunarity);
     GET_UNIFORM(gCenter);
     GET_UNIFORM(gRadius);
+    GET_UNIFORM(gBoundingRadius);
     GET_UNIFORM(gNoiseTex);
     GET_UNIFORM(gGradientTex);
     GET_UNIFORM(gTime);
     GET_UNIFORM(gDisplacement);
     GET_UNIFORM(gNoiseScale);
+    GET_UNIFORM(gHalfBoxSize);
+    GET_UNIFORM(gTorusRadii);
     GET_UNIFORM(gSpeed);
     GET_UNIFORM(gAge);
     GET_UNIFORM(gHeatMap);
     GET_UNIFORM(gDepthTex);
     GET_UNIFORM(gInvViewProj);
+    GET_UNIFORM(gShape);
+    GET_UNIFORM(gConeHeight);
 
     return InitCommon();
 }
@@ -179,4 +184,35 @@ void ExplosionTechnique::SetHeatMap(bool HeatMapEnabled)
 void ExplosionTechnique::SetInvViewProj(const Matrix4f& InvViewProj)
 {
     glUniformMatrix4fv(m_gInvViewProjLoc, 1, GL_TRUE, (const GLfloat*)InvViewProj.m);
+}
+
+
+void ExplosionTechnique::SetShape(ExplosionShape Shape)
+{
+    glUniform1i(m_gShapeLoc, (int)Shape);
+}
+
+
+void ExplosionTechnique::SetConeHeight(float ConeHeight)
+{
+    glUniform1f(m_gConeHeightLoc, ConeHeight);
+}
+
+
+void ExplosionTechnique::SetBoundingRadius(float BoundingRadius)
+{
+    glUniform1f(m_gBoundingRadiusLoc, BoundingRadius);
+}
+
+
+void ExplosionTechnique::SetBoxSize(const glm::vec3& BoxSize)
+{
+    // The GUI shows the full size but the shader expects half size for the SDF calculation
+    glUniform3f(m_gHalfBoxSizeLoc, BoxSize.x / 2.0f, BoxSize.y / 2.0f, BoxSize.z / 2.0f);
+}
+
+
+void ExplosionTechnique::SetTorusRadii(const glm::vec2& TorusRadii)
+{
+    glUniform2f(m_gTorusRadiiLoc, TorusRadii.x, TorusRadii.y);
 }

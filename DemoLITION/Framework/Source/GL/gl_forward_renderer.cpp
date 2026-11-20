@@ -83,6 +83,55 @@ static bool IsLightingPass(RENDER_PASS RenderPass)
 #define NOISE_VOLUME_SIZE 32
 #define GRADIENT_LUT_SIZE 256
 
+
+static float CalcGrowthFactor(float Age)
+{
+    float g = 1 - powf(1 - Age, 3.0f);
+    g = glm::mix(0.2f, 1.0f, g);
+    return g;
+}
+
+
+static float CalcBoundingRadius(const Explosion& e)
+{
+    float GrowthFactor = CalcGrowthFactor(e.m_age);
+    float BoundingRadius = 0.0f;
+    float R = e.m_radius * GrowthFactor;
+    float D = e.m_displacement * GrowthFactor;
+
+    switch (e.m_shape) {
+    case EXPLOSION_SHAPE_CONE:
+    case EXPLOSION_SHAPE_CYLINDER:
+    {
+        float H = e.m_coneHeight * GrowthFactor;
+        BoundingRadius = sqrtf(R * R + H * H) + D;
+        break;
+    }
+
+    case EXPLOSION_SHAPE_BOX:
+    {
+        glm::vec3 BoxSize = e.m_boxSize * GrowthFactor;
+        BoundingRadius = glm::length(BoxSize) / 2.0f + D;
+        break;
+    }
+
+
+    case EXPLOSION_SHAPE_TORUS:
+    {
+        glm::vec2 TorusRadii = e.m_torusRadii * GrowthFactor;
+        float MajorRadius = TorusRadii.x;
+        float MinorRadius = TorusRadii.y;
+        BoundingRadius = MajorRadius + MinorRadius + D;
+        break;
+    }
+
+    default:
+        BoundingRadius = R + D;
+    }
+
+    return BoundingRadius;
+}
+
 class ExplosionRenderCallbacks : public DemolitionRenderCallbacks
 {
 public:
@@ -133,14 +182,45 @@ public:
     {
         m_explosionTech.SetCenter(e.m_pos);
 
-        float Growth = 1 - powf(1 - e.m_age, 3.0f);
-        float Radius = e.m_radius * glm::mix(0.2f, 1.0f, Growth);
-        float Displacement = e.m_displacement * glm::mix(0.2f, 1.0f, Growth);
+        float GrowthFactor = CalcGrowthFactor(e.m_age);
+        float Radius = e.m_radius * GrowthFactor;
+        float Displacement = e.m_displacement * GrowthFactor;
+
         m_explosionTech.SetRadius(Radius);
-        m_explosionTech.SetDisplacement(Displacement);
+        m_explosionTech.SetDisplacement(Displacement);        
         m_explosionTech.SetNoiseScale(e.m_noiseScale);
         m_explosionTech.SetSpeed(e.m_speed);
         m_explosionTech.SetAge(e.m_age);
+        m_explosionTech.SetShape(e.m_shape);
+
+        switch (e.m_shape) {
+        case EXPLOSION_SHAPE_CONE:
+        case EXPLOSION_SHAPE_CYLINDER:
+        {
+            float ConeHeight = e.m_coneHeight * GrowthFactor;            
+            m_explosionTech.SetConeHeight(ConeHeight);
+            break;
+        }
+
+        case EXPLOSION_SHAPE_BOX:
+        {
+            glm::vec3 BoxSize = e.m_boxSize * GrowthFactor;
+            m_explosionTech.SetBoxSize(BoxSize);
+            break;
+        }
+
+        case EXPLOSION_SHAPE_TORUS:
+        {
+            glm::vec2 TorusRadii = e.m_torusRadii * GrowthFactor;
+            m_explosionTech.SetTorusRadii(TorusRadii);
+            break;
+        }
+
+        default: break;
+        }
+        
+        float BoundingRadius = CalcBoundingRadius(e);
+        m_explosionTech.SetBoundingRadius(BoundingRadius);
     }
 
 
@@ -1201,9 +1281,10 @@ void ForwardRenderer::ExplosionPass(GLScene* pScene, double DeltaTime, double To
                                           (float)TotalRuntime, pScene->GetConfig()->GetExplosionsConfig(),
                                           m_hdrFBO);
 
-    for (Explosion* e : SortedExplosions) {
+    for (const Explosion* e : SortedExplosions) {
         ExplosionSceneObject.SetPosition(Vector3f(e->m_pos));
-        ExplosionSceneObject.SetScale(Vector3f(e->m_radius + e->m_displacement));
+        float BoundingRadius = CalcBoundingRadius(*e);
+        ExplosionSceneObject.SetScale(Vector3f(BoundingRadius));
         gExplosionRenderCallbacks.SetExplosion(*e);
         pExplosionModel->Render(&gExplosionRenderCallbacks);
     }

@@ -366,9 +366,15 @@ struct InputState {
     Key Keys[KEY_LAST];
 };
 
-enum EXPLOSION_SHAPE {
+
+// Must be in sync with the shader explosion.fs
+enum ExplosionShape {
     EXPLOSION_SHAPE_SPHERE = 0,
-    EXPLOSION_SHAPE_CUBE = 1
+    EXPLOSION_SHAPE_CONE = 1,
+    EXPLOSION_SHAPE_CYLINDER = 2,
+    EXPLOSION_SHAPE_BOX = 3,
+    EXPLOSION_SHAPE_TORUS = 4,
+    EXPLOSION_SHAPE_CLUSTER = 5
 };
 
 struct Explosion {
@@ -378,9 +384,12 @@ struct Explosion {
     float m_noiseScale = 0.4f;
     float m_speed = 0.1f;
     float m_lifeTimeInSeconds = 2.0f;
-    EXPLOSION_SHAPE m_shape = EXPLOSION_SHAPE_SPHERE;
+    ExplosionShape m_shape = EXPLOSION_SHAPE_SPHERE;
     float m_age = 0.0f;    // 0.0 - 1.0, 1.0 means the explosion is dead/respawned
     bool m_pauseAge = false;  // if true, the explosion will not age and will stay alive until removed
+    float m_coneHeight = 1.0f;   // only used for cone explosions
+    glm::vec3 m_boxSize = glm::vec3(1.0f);   // only used for box explosions
+    glm::vec2 m_torusRadii = glm::vec2(1.0f, 0.5f);   // only used for torus explosions
     //int m_gradientTex = -1;
 };
 

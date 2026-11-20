@@ -19,12 +19,13 @@
 #pragma once
 
 #include "ogldev_math_3d.h"
-#include "ogldev_util.h"
 #include "technique.h"
+#include "demolition_scene.h"
 
 class ExplosionTechnique : public Technique
 {
 public:
+
     ExplosionTechnique() {}
 
     virtual bool Init();
@@ -38,6 +39,7 @@ public:
     void SetLacunarity(float Lacunarity);
     void SetCenter(const Vector3f& Center);
     void SetRadius(float Radius);
+    void SetBoundingRadius(float BoundingRadius);
     void SetNoiseTexUnit(unsigned int TextureUnit);
     void SetGradientTexUnit(unsigned int TextureUnit);
     void SetDepthTexUnit(unsigned int TextureUnit);
@@ -48,6 +50,10 @@ public:
     void SetAge(float Age);
     void SetHeatMap(bool HeatMapEnabled);
     void SetInvViewProj(const Matrix4f& InvViewProj);
+    void SetShape(ExplosionShape Shape);
+    void SetConeHeight(float ConeHeight);
+    void SetBoxSize(const glm::vec3& BoxSize);
+    void SetTorusRadii(const glm::vec2& TorusRadii);
 
 private:
     bool InitCommon();
@@ -61,6 +67,7 @@ private:
     DEF_LOC(gLacunarity);
     DEF_LOC(gCenter);
     DEF_LOC(gRadius);
+    DEF_LOC(gBoundingRadius);
     DEF_LOC(gNoiseTex);
     DEF_LOC(gGradientTex);
     DEF_LOC(gTime);
@@ -71,5 +78,9 @@ private:
     DEF_LOC(gHeatMap);
     DEF_LOC(gDepthTex);
     DEF_LOC(gInvViewProj);
+    DEF_LOC(gShape);
+    DEF_LOC(gConeHeight);
+    DEF_LOC(gHalfBoxSize);
+    DEF_LOC(gTorusRadii);
 };
 
