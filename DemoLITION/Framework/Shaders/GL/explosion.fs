@@ -25,6 +25,7 @@ uniform vec3 gCenter;
 uniform float gRadius;
 uniform sampler3D gNoiseTex;
 uniform sampler2D gGradientTex;
+uniform sampler2D gDepthTex;
 uniform int gNumSteps = 64;
 uniform int gNumOctaves = 4;
 uniform float gTime = 1.0;
@@ -35,8 +36,23 @@ uniform float gDisplacement = 0.5;
 uniform float gSpeed = 1.0;
 uniform float gAge = 0.0;
 uniform int gHeatMap = 0;
+uniform mat4 gInvViewProj;
 
 in vec3 WorldPos;
+
+vec3 ReconstructWorldPosFromPixel(ivec2 pixelCoord, vec2 screenSize)
+{
+    // 1. Fetch exact depth texel without filtering or UV normalization
+    float depth = texelFetch(gDepthTex, pixelCoord, 0).r;
+
+    // 2. Convert pixel center to UV, then to NDC [-1, 1]
+    vec2 uv = (vec2(pixelCoord) + 0.5) / screenSize;
+    vec4 clipPos = vec4(uv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
+
+    // 3. Transform and perspective divide
+    vec4 worldPos = gInvViewProj * clipPos;
+    return worldPos.xyz / worldPos.w;
+}
 
 
 // O - Camera pos
@@ -103,6 +119,11 @@ void main()
     float MinStep = 0.01 * gRadius; // minimum step size to avoid artifacts
     float InsideStep = 2 * BoundingRadius / float(gNumSteps);
     int MaxIterations = 2 * gNumSteps;
+    vec3 WorldPosFromDepth = ReconstructWorldPosFromPixel(ivec2(gl_FragCoord.xy), vec2(textureSize(gDepthTex, 0)));
+    float tMax = min(tFar, length(WorldPosFromDepth - O));
+    if (tMax <= tNear) {
+        discard; // the pixel is occluded by geometry in front of the explosion
+    }
 
     int i;
     
@@ -124,8 +145,11 @@ void main()
                 break;
             }
             s += InsideStep;
+            s = min(s, tMax);
         }
-    }
+    }    
+
+   // FragColor = vec4(WorldPosFromDepth, 1.0);
 
     if (gHeatMap == 1) {
         float h = float(i) / float(MaxIterations);

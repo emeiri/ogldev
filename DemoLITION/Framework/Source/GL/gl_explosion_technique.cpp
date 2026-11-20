@@ -55,6 +55,8 @@ bool ExplosionTechnique::Init()
     GET_UNIFORM(gSpeed);
     GET_UNIFORM(gAge);
     GET_UNIFORM(gHeatMap);
+    GET_UNIFORM(gDepthTex);
+    GET_UNIFORM(gInvViewProj);
 
     return InitCommon();
 }
@@ -132,6 +134,12 @@ void ExplosionTechnique::SetGradientTexUnit(unsigned int TextureUnit)
 }
 
 
+void ExplosionTechnique::SetDepthTexUnit(unsigned int TextureUnit)
+{
+    glUniform1i(m_gDepthTexLoc, TextureUnit);
+}
+
+
 void ExplosionTechnique::SetTime(float Time)
 {
     glUniform1f(m_gTimeLoc, Time);
@@ -165,4 +173,10 @@ void ExplosionTechnique::SetAge(float Age)
 void ExplosionTechnique::SetHeatMap(bool HeatMapEnabled)
 {
     glUniform1i(m_gHeatMapLoc, HeatMapEnabled ? 1 : 0);
+}
+
+
+void ExplosionTechnique::SetInvViewProj(const Matrix4f& InvViewProj)
+{
+    glUniformMatrix4fv(m_gInvViewProjLoc, 1, GL_TRUE, (const GLfloat*)InvViewProj.m);
 }

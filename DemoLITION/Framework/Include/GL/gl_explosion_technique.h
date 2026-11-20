@@ -40,12 +40,14 @@ public:
     void SetRadius(float Radius);
     void SetNoiseTexUnit(unsigned int TextureUnit);
     void SetGradientTexUnit(unsigned int TextureUnit);
+    void SetDepthTexUnit(unsigned int TextureUnit);
     void SetTime(float Time);
     void SetDisplacement(float Displacement);
     void SetNoiseScale(float NoiseScale);
     void SetSpeed(float Speed);
     void SetAge(float Age);
     void SetHeatMap(bool HeatMapEnabled);
+    void SetInvViewProj(const Matrix4f& InvViewProj);
 
 private:
     bool InitCommon();
@@ -67,5 +69,7 @@ private:
     DEF_LOC(gSpeed);
     DEF_LOC(gAge);
     DEF_LOC(gHeatMap);
+    DEF_LOC(gDepthTex);
+    DEF_LOC(gInvViewProj);
 };
 

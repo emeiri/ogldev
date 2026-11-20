@@ -40,16 +40,26 @@ public:
 
     void Start()
     {
-        m_pScene = m_pRenderingSystem->CreateDefaultScene();
-        m_pScene->SetClearColor(Vector4f(0.0f, 1.0f, 0.0f, 1.0f));
-        m_pScene->GetCurrentCamera()->SetPos(Vector3f(0.0f, 0.0f, -5.0f));
+        std::string AssetPath = "../Content/glTF-Sample-Assets/Sponza/Sponza.glb";
+        ModelLoadFlags flags;
+        flags.ConvertToLeftHanded = true;
+        m_pScene = m_pRenderingSystem->CreateScene(AssetPath, flags);
+        m_pRenderingSystem->SetScene(m_pScene);
+      //  m_pScene->SetClearColor(Vector4f(0.0f, 1.0f, 0.0f, 1.0f));
 
         m_pScene->GetConfig()->ControlHDR(true);
         m_pScene->GetConfig()->ControlBloom(true);
 
         Explosion explosion;
-        explosion.m_pos = glm::vec3(0.0f, 0.0f, 10.0f);
+        explosion.m_pos = glm::vec3(5.0f, 0.0f, 0.0f);
         m_pScene->GetExplosions().push_back(explosion);
+
+        explosion.m_pos = glm::vec3(4.0f, 1.0f, 0.0f);
+        m_pScene->GetExplosions().push_back(explosion);
+
+        explosion.m_pos = glm::vec3(3.0f, 2.0f, 0.0f);
+        m_pScene->GetExplosions().push_back(explosion);
+
 
         m_pRenderingSystem->SetScene(m_pScene);
 

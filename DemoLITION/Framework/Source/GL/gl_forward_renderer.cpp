@@ -100,6 +100,7 @@ public:
         m_explosionTech.Enable();
         m_explosionTech.SetNoiseTexUnit(NOISE_VOLUME_TEXTURE_UNIT_INDEX);
         m_explosionTech.SetGradientTexUnit(GRADIENT_LUT_TEXTURE_UNIT_INDEX);
+        m_explosionTech.SetDepthTexUnit(DEPTH_TEXTURE_UNIT_INDEX);
 
         std::vector<float> NoiseVolume;
         CreateNoiseVolume(NOISE_VOLUME_SIZE, NoiseVolume, false);
@@ -110,7 +111,8 @@ public:
         m_gradientTex.Load(GRADIENT_LUT_SIZE, 1, 4, GradientLUT.data());
     }
 
-    void StartRender(SceneObject* pSceneObject, GLMCameraFirstPerson* pCamera, float Time, const ExplosionsConfig& Config)
+    void StartRender(SceneObject* pSceneObject, GLMCameraFirstPerson* pCamera, float Time, 
+                     const ExplosionsConfig& Config, Framebuffer& hdrFBO)
     {
         m_pCurSceneObject = pSceneObject;
         m_pCurCamera = pCamera;
@@ -124,6 +126,7 @@ public:
         m_explosionTech.SetHeatMap(Config.m_isHeatMap);
         m_noiseTex.Bind(NOISE_VOLUME_TEXTURE_UNIT);
         m_gradientTex.Bind(GRADIENT_LUT_TEXTURE_UNIT);
+        hdrFBO.BindDepthForReading(DEPTH_TEXTURE_UNIT);
     }
 
     void SetExplosion(const Explosion& e)
@@ -145,6 +148,7 @@ public:
     {
         m_pCurSceneObject = NULL;
         m_pCurCamera = NULL;
+        glBindTextureUnit(DEPTH_TEXTURE_UNIT_INDEX, 0);
     }
 
 
@@ -161,6 +165,8 @@ public:
         //  printf("Lighting pass\n"); WVP.Print(); exit(1);
 
         m_explosionTech.SetWVP(WVP);
+        Matrix4f InvViewProj = ViewProj.Inverse();
+        m_explosionTech.SetInvViewProj(InvViewProj);
     }
 
 private:
@@ -1147,6 +1153,10 @@ void ForwardRenderer::ExplosionPass(GLScene* pScene, double DeltaTime, double To
         return;
     }
 
+    assert(pScene->GetConfig()->IsHDREnabled());
+
+    m_hdrFBO.DetachDepthBuffer();
+
     GLModel* pExplosionModel = (GLModel*)m_pRenderingSystemGL->GetModel("cube");
 
     CoreSceneObject ExplosionSceneObject;
@@ -1173,7 +1183,8 @@ void ForwardRenderer::ExplosionPass(GLScene* pScene, double DeltaTime, double To
     glEnable(GL_BLEND);
 
     gExplosionRenderCallbacks.StartRender(&ExplosionSceneObject, m_pCurCamera, 
-                                          (float)TotalRuntime, pScene->GetConfig()->GetExplosionsConfig());
+                                          (float)TotalRuntime, pScene->GetConfig()->GetExplosionsConfig(),
+                                          m_hdrFBO);
 
     for (Explosion& e : pScene->GetExplosions()) {
         ExplosionSceneObject.SetPosition(Vector3f(e.m_pos));
@@ -1197,6 +1208,8 @@ void ForwardRenderer::ExplosionPass(GLScene* pScene, double DeltaTime, double To
     glCullFace(GL_BACK);
     glEnable(GL_DEPTH_TEST);
     glDepthMask(GL_TRUE);
+
+    m_hdrFBO.AttachDepthBuffer();
 }
 
 
