@@ -619,61 +619,64 @@ void CoreScene::ExplosionGUI()
                     std::string str = "[" + std::to_string(i) + "]";
                     if (ImGui::TreeNode(str.c_str())) {
                         Explosion& explosion = m_explosions[i];
+                        ImGui::Checkbox("Enabled##1", &explosion.m_enabled);
 
-                        ImGui::Text("Shape:");
-                        ExplosionShape Shape = explosion.m_shape;
-                        ImGui::RadioButton("Sphere", (int*)&Shape, EXPLOSION_SHAPE_SPHERE);
-                        ImGui::SameLine();
-                        ImGui::RadioButton("Cone", (int*)&Shape, EXPLOSION_SHAPE_CONE);
-                        ImGui::SameLine();
-                        ImGui::RadioButton("Cylinder", (int*)&Shape, EXPLOSION_SHAPE_CYLINDER);
-                        ImGui::SameLine();
-                        ImGui::RadioButton("Box", (int*)&Shape, EXPLOSION_SHAPE_BOX);
-                        ImGui::SameLine();
-                        ImGui::RadioButton("Torus", (int*)&Shape, EXPLOSION_SHAPE_TORUS);
-                        ImGui::SameLine();
-                      //  ImGui::RadioButton("Cluster", (int*)&Shape, EXPLOSION_SHAPE_CLUSTER);
-                        explosion.m_shape = Shape;
+                        if (explosion.m_enabled) {
+                            ImGui::Text("Shape:");
+                            ExplosionShape Shape = explosion.m_shape;
+                            ImGui::RadioButton("Sphere", (int*)&Shape, EXPLOSION_SHAPE_SPHERE);
+                            ImGui::SameLine();
+                            ImGui::RadioButton("Cone", (int*)&Shape, EXPLOSION_SHAPE_CONE);
+                            ImGui::SameLine();
+                            ImGui::RadioButton("Cylinder", (int*)&Shape, EXPLOSION_SHAPE_CYLINDER);
+                            ImGui::SameLine();
+                            ImGui::RadioButton("Box", (int*)&Shape, EXPLOSION_SHAPE_BOX);
+                            ImGui::SameLine();
+                            ImGui::RadioButton("Torus", (int*)&Shape, EXPLOSION_SHAPE_TORUS);
+                            ImGui::SameLine();
+                            //  ImGui::RadioButton("Cluster", (int*)&Shape, EXPLOSION_SHAPE_CLUSTER);
+                            explosion.m_shape = Shape;
 
-                        ImGui::Text("Position: %.3f, %.3f, %.3f", explosion.m_pos.x, explosion.m_pos.y, explosion.m_pos.z);
-                        ImGui::SliderFloat3("Position", &explosion.m_pos.x, -20.0f, 20.0f);
-                        
-                        switch (explosion.m_shape) {
-                        case EXPLOSION_SHAPE_CONE:
-                        case EXPLOSION_SHAPE_CYLINDER:
-                            ImGui::SliderFloat("Cone Height", &explosion.m_coneHeight, 0.1f, 5.0f);
-                        case EXPLOSION_SHAPE_SPHERE:
-                            ImGui::SliderFloat("Radius", &explosion.m_radius, 0.1f, 5.0f);
-                            break;
+                            ImGui::Text("Position: %.3f, %.3f, %.3f", explosion.m_pos.x, explosion.m_pos.y, explosion.m_pos.z);
+                            ImGui::SliderFloat3("Position", &explosion.m_pos.x, -20.0f, 20.0f);
 
-                        case EXPLOSION_SHAPE_BOX:
-                            ImGui::SliderFloat3("Box Size", &explosion.m_boxSize.x, 0.1f, 5.0f);
-                            break;
+                            switch (explosion.m_shape) {
+                            case EXPLOSION_SHAPE_CONE:
+                            case EXPLOSION_SHAPE_CYLINDER:
+                                ImGui::SliderFloat("Cone Height", &explosion.m_coneHeight, 0.1f, 5.0f);
+                            case EXPLOSION_SHAPE_SPHERE:
+                                ImGui::SliderFloat("Radius", &explosion.m_radius, 0.1f, 5.0f);
+                                break;
 
-                        case EXPLOSION_SHAPE_TORUS:
-                            ImGui::SliderFloat2("Torus Radii", &explosion.m_torusRadii.x, 0.1f, 5.0f);
-                            break;
+                            case EXPLOSION_SHAPE_BOX:
+                                ImGui::SliderFloat3("Box Size", &explosion.m_boxSize.x, 0.1f, 5.0f);
+                                break;
 
-                        default:
-                            break;
-                        }
+                            case EXPLOSION_SHAPE_TORUS:
+                                ImGui::SliderFloat2("Torus Radii", &explosion.m_torusRadii.x, 0.1f, 5.0f);
+                                break;
 
-                        ImGui::SliderFloat("Displacement", &explosion.m_displacement, 0.0f, 1.5f);
-                        ImGui::SliderFloat("Scale", &explosion.m_noiseScale, 0.05f, 2.0f, "%.3f", ImGuiSliderFlags_Logarithmic);
-                        ImGui::SliderFloat("Speed", &explosion.m_speed, 0.0f, 1.0f);
-                        ImGui::SliderFloat("Life Time (s)", &explosion.m_lifeTimeInSeconds, 0.1f, 10.0f);
-                        ImGui::Checkbox("Pause Age", &explosion.m_pauseAge);
-                        if (explosion.m_pauseAge) {
-                            ImGui::SliderFloat("Age", &explosion.m_age, 0.0f, 1.0f);
-                        }
+                            default:
+                                break;
+                            }
 
-                        ImGui::Text("Self Shadowing:");
-                        ImGui::Checkbox("Enabled", &explosion.m_selfShadow.m_enabled);
+                            ImGui::SliderFloat("Displacement", &explosion.m_displacement, 0.0f, 1.5f);
+                            ImGui::SliderFloat("Scale", &explosion.m_noiseScale, 0.05f, 2.0f, "%.3f", ImGuiSliderFlags_Logarithmic);
+                            ImGui::SliderFloat("Speed", &explosion.m_speed, 0.0f, 1.0f);
+                            ImGui::SliderFloat("Life Time (s)", &explosion.m_lifeTimeInSeconds, 0.1f, 10.0f);
+                            ImGui::Checkbox("Pause Age", &explosion.m_pauseAge);
+                            if (explosion.m_pauseAge) {
+                                ImGui::SliderFloat("Age", &explosion.m_age, 0.0f, 1.0f);
+                            }
 
-                        if (explosion.m_selfShadow.m_enabled) {
-                            ImGui::SliderInt("Num Light Steps", &explosion.m_selfShadow.m_numSteps, 1, 10);
-                            ImGui::SliderFloat("Absorption", &explosion.m_selfShadow.m_absorption, 0.1f, 4.0f);
-                            ImGui::SliderFloat("Ambient", &explosion.m_selfShadow.m_ambient, 0.0f, 1.0f);
+                            ImGui::Text("Self Shadowing:");
+                            ImGui::Checkbox("Enabled##2", &explosion.m_selfShadow.m_enabled);
+
+                            if (explosion.m_selfShadow.m_enabled) {
+                                ImGui::SliderInt("Num Light Steps", &explosion.m_selfShadow.m_numSteps, 1, 10);
+                                ImGui::SliderFloat("Absorption", &explosion.m_selfShadow.m_absorption, 0.1f, 4.0f);
+                                ImGui::SliderFloat("Ambient", &explosion.m_selfShadow.m_ambient, 0.0f, 1.0f);
+                            }
                         }
                         ImGui::TreePop();
                     }

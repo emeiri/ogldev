@@ -378,6 +378,7 @@ enum ExplosionShape {
 };
 
 struct Explosion {
+    bool m_enabled = true;
     glm::vec3 m_pos = glm::vec3(0.0f);
     float m_radius = 1.0f;
     float m_displacement = 0.5f;
@@ -396,7 +397,6 @@ struct Explosion {
         float m_absorption = 4.0f;
         float m_ambient = 0.1f;
     } m_selfShadow;
-    //int m_gradientTex = -1;
 };
 
 class Scene {

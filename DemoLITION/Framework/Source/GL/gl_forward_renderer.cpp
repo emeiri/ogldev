@@ -1310,11 +1310,13 @@ void ForwardRenderer::ExplosionPass(GLScene* pScene, double DeltaTime, double To
                                           LightColor);
 
     for (const Explosion* e : SortedExplosions) {
-        ExplosionSceneObject.SetPosition(Vector3f(e->m_pos));
-        float BoundingRadius = CalcBoundingRadius(*e);
-        ExplosionSceneObject.SetScale(Vector3f(BoundingRadius));
-        gExplosionRenderCallbacks.SetExplosion(*e);
-        pExplosionModel->Render(&gExplosionRenderCallbacks);
+        if (e->m_enabled) {
+            ExplosionSceneObject.SetPosition(Vector3f(e->m_pos));
+            float BoundingRadius = CalcBoundingRadius(*e);
+            ExplosionSceneObject.SetScale(Vector3f(BoundingRadius));
+            gExplosionRenderCallbacks.SetExplosion(*e);
+            pExplosionModel->Render(&gExplosionRenderCallbacks);
+        }
     }
 
     gExplosionRenderCallbacks.EndRender();
