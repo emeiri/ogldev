@@ -28,14 +28,10 @@
 #include "prebaked_renderer.h"
 #include "ogldev_vulkan_wrapper.h"
 #include "ogldev_vulkan_shader.h"
-//#include "Int/model_desc.h"
 
 #define MAX_TEXTURES 4096
 
 #define BIG_TEXTURE_ARRAY_BINDING 0
-
-#define NAME_OF_THE_GAME "Pong"
-
 
 VkFormat OffscreenColorFormat = VK_FORMAT_R16G16B16A16_SFLOAT;
 

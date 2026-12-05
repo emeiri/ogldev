@@ -35,9 +35,6 @@
 
 #define BIG_TEXTURE_ARRAY_BINDING 0
 
-#define NAME_OF_THE_GAME "Pong"
-
-
 VkFormat OffscreenColorFormat = VK_FORMAT_R16G16B16A16_SFLOAT;
 
 PreBakedRenderer::PreBakedRenderer(int WindowWidth, int WindowHeight, 
