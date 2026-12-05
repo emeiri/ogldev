@@ -33,7 +33,7 @@
 #include "ogldev_vulkan_core.h"
 #include "ogldev_vulkan_wrapper.h"
 #include "ogldev_vulkan_shader.h"
-#include "ogldev_vulkan_graphics_pipeline.h"
+#include "ogldev_vulkan_graphics_pipeline_v1.h"
 #include "ogldev_vulkan_simple_mesh.h"
 #include "ogldev_vulkan_glfw.h"
 #include "ogldev_glm_camera.h"
@@ -260,7 +260,7 @@ private:
 
 	void CreatePipeline()
 	{
-		m_pPipeline = new OgldevVK::GraphicsPipeline(m_device, m_pWindow, m_renderPass, m_vs, m_fs, &m_mesh, m_numImages, 
+		m_pPipeline = new OgldevVK::GraphicsPipelineV1(m_device, m_pWindow, m_renderPass, m_vs, m_fs, &m_mesh, m_numImages, 
 													 m_uniformBuffers, sizeof(UniformData), true);
 	}
 
@@ -338,7 +338,7 @@ private:
 	std::vector<VkFramebuffer> m_frameBuffers;
 	VkShaderModule m_vs = VK_NULL_HANDLE;
 	VkShaderModule m_fs = VK_NULL_HANDLE;
-	OgldevVK::GraphicsPipeline* m_pPipeline = NULL;
+	OgldevVK::GraphicsPipelineV1* m_pPipeline = NULL;
 	OgldevVK::SimpleMesh m_mesh;
 	std::vector<OgldevVK::BufferAndMemory> m_uniformBuffers;
 	GLMCameraFirstPerson* m_pGameCamera = NULL;

@@ -43,6 +43,9 @@
     <Filter Include="Source Files\Shaders">
       <UniqueIdentifier>{063091f3-1859-4bf7-9e89-265202004d5e}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Shaders">
+      <UniqueIdentifier>{867062be-89dd-4d00-be35-a3dddde9733f}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\..\..\..\Common\ogldev_util.cpp">
@@ -69,7 +72,7 @@
     <ClCompile Include="..\..\..\..\Vulkan\VulkanCore\Source\shader.cpp">
       <Filter>Source Files\Vulkan</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\..\..\Vulkan\VulkanCore\Source\graphics_pipeline.cpp">
+    <ClCompile Include="..\..\..\..\Vulkan\VulkanCore\Source\graphics_pipeline_v1.cpp">
       <Filter>Source Files\Vulkan</Filter>
     </ClCompile>
     <ClCompile Include="..\..\..\..\Vulkan\VulkanCore\Source\glfw_vulkan.cpp">
@@ -156,6 +159,15 @@
     <ClCompile Include="..\..\..\..\Vulkan\VulkanCore\Source\skybox_hdr.cpp">
       <Filter>Source Files\Vulkan</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\..\..\Vulkan\VulkanCore\Source\prebaked_renderer.cpp">
+      <Filter>Source Files\Vulkan</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\Vulkan\VulkanCore\Source\lighting_pipeline.cpp">
+      <Filter>Source Files\Vulkan\Pipelines</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\Vulkan\VulkanCore\Source\shadow_pipeline.cpp">
+      <Filter>Source Files\Vulkan\Pipelines</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\..\..\Vulkan\VulkanCore\Include\ogldev_vulkan_core.h">
@@ -176,7 +188,7 @@
     <ClInclude Include="..\..\..\..\Vulkan\VulkanCore\Include\ogldev_vulkan_shader.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\..\..\Vulkan\VulkanCore\Include\ogldev_vulkan_graphics_pipeline.h">
+    <ClInclude Include="..\..\..\..\Vulkan\VulkanCore\Include\ogldev_vulkan_graphics_pipeline_v1.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\..\..\..\Vulkan\VulkanCore\Include\ogldev_vulkan_simple_mesh.h">
@@ -257,6 +269,12 @@
     <ClInclude Include="..\..\..\..\Vulkan\VulkanCore\Include\ogldev_vulkan_skybox_hdr.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\..\..\Vulkan\VulkanCore\Include\Pipelines\ogldev_vulkan_lighting_pipeline.h">
+      <Filter>Header Files\Pipelines</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\..\Vulkan\VulkanCore\Include\Pipelines\ogldev_vulkan_shadow_pipeline.h">
+      <Filter>Header Files\Pipelines</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\..\..\Vulkan\VulkanCore\Shaders\FSQuad.vert">
@@ -273,6 +291,21 @@
     </None>
     <None Include="..\..\..\..\Vulkan\VulkanCore\Shaders\skybox_hdr.vert">
       <Filter>Source Files\Shaders</Filter>
+    </None>
+    <None Include="..\..\..\..\Vulkan\VulkanCore\Shaders\lighting.frag">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\..\..\Vulkan\VulkanCore\Shaders\lighting_pbr.frag">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\..\..\Vulkan\VulkanCore\Shaders\shadow.frag">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\..\..\Vulkan\VulkanCore\Shaders\lighting.vert">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\..\..\Vulkan\VulkanCore\Shaders\shadow.vert">
+      <Filter>Shaders</Filter>
     </None>
   </ItemGroup>
 </Project>

@@ -30,7 +30,7 @@
 #include "ogldev_vulkan_core.h"
 #include "ogldev_vulkan_wrapper.h"
 #include "ogldev_vulkan_shader.h"
-#include "ogldev_vulkan_graphics_pipeline.h"
+#include "ogldev_vulkan_graphics_pipeline_v1.h"
 
 #define WINDOW_WIDTH 1280
 #define WINDOW_HEIGHT 720
@@ -111,7 +111,7 @@ private:
 		std::vector<OgldevVK::BufferAndMemory> UniformBuffers;
 		int UniformDataSize = 0;
 
-		m_pPipeline = new OgldevVK::GraphicsPipeline(m_device, m_pWindow, m_renderPass, m_vs, m_fs, NULL, m_numImages, UniformBuffers, UniformDataSize, false);
+		m_pPipeline = new OgldevVK::GraphicsPipelineV1(m_device, m_pWindow, m_renderPass, m_vs, m_fs, NULL, m_numImages, UniformBuffers, UniformDataSize, false);
 	}
 
 
@@ -174,7 +174,7 @@ private:
 	std::vector<VkFramebuffer> m_frameBuffers;
 	VkShaderModule m_vs;
 	VkShaderModule m_fs;
-	OgldevVK::GraphicsPipeline* m_pPipeline = NULL;
+	OgldevVK::GraphicsPipelineV1* m_pPipeline = NULL;
 };
 
 

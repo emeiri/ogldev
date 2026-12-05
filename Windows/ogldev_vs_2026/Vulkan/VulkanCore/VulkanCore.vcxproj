@@ -40,17 +40,20 @@
     <ClCompile Include="..\..\..\..\Vulkan\VulkanCore\Source\core.cpp" />
     <ClCompile Include="..\..\..\..\Vulkan\VulkanCore\Source\device.cpp" />
     <ClCompile Include="..\..\..\..\Vulkan\VulkanCore\Source\glfw_vulkan.cpp" />
-    <ClCompile Include="..\..\..\..\Vulkan\VulkanCore\Source\graphics_pipeline.cpp" />
+    <ClCompile Include="..\..\..\..\Vulkan\VulkanCore\Source\graphics_pipeline_v1.cpp" />
     <ClCompile Include="..\..\..\..\Vulkan\VulkanCore\Source\graphics_pipeline_v2.cpp" />
     <ClCompile Include="..\..\..\..\Vulkan\VulkanCore\Source\graphics_pipeline_v3.cpp" />
     <ClCompile Include="..\..\..\..\Vulkan\VulkanCore\Source\graphics_pipeline_v4.cpp" />
+    <ClCompile Include="..\..\..\..\Vulkan\VulkanCore\Source\lighting_pipeline.cpp" />
     <ClCompile Include="..\..\..\..\Vulkan\VulkanCore\Source\model.cpp" />
     <ClCompile Include="..\..\..\..\Vulkan\VulkanCore\Source\ogldev_imgui.cpp" />
     <ClCompile Include="..\..\..\..\Vulkan\VulkanCore\Source\Pipelines\fsquad_pipeline.cpp" />
     <ClCompile Include="..\..\..\..\Vulkan\VulkanCore\Source\Pipelines\texgen_pipeline.cpp" />
     <ClCompile Include="..\..\..\..\Vulkan\VulkanCore\Source\gfx_program.cpp" />
+    <ClCompile Include="..\..\..\..\Vulkan\VulkanCore\Source\prebaked_renderer.cpp" />
     <ClCompile Include="..\..\..\..\Vulkan\VulkanCore\Source\queue.cpp" />
     <ClCompile Include="..\..\..\..\Vulkan\VulkanCore\Source\shader.cpp" />
+    <ClCompile Include="..\..\..\..\Vulkan\VulkanCore\Source\shadow_pipeline.cpp" />
     <ClCompile Include="..\..\..\..\Vulkan\VulkanCore\Source\skybox.cpp" />
     <ClCompile Include="..\..\..\..\Vulkan\VulkanCore\Source\skybox_hdr.cpp" />
     <ClCompile Include="..\..\..\..\Vulkan\VulkanCore\Source\texture.cpp" />
@@ -74,7 +77,7 @@
     <ClInclude Include="..\..\..\..\Vulkan\VulkanCore\Include\ogldev_vulkan_core.h" />
     <ClInclude Include="..\..\..\..\Vulkan\VulkanCore\Include\ogldev_vulkan_device.h" />
     <ClInclude Include="..\..\..\..\Vulkan\VulkanCore\Include\ogldev_vulkan_glfw.h" />
-    <ClInclude Include="..\..\..\..\Vulkan\VulkanCore\Include\ogldev_vulkan_graphics_pipeline.h" />
+    <ClInclude Include="..\..\..\..\Vulkan\VulkanCore\Include\ogldev_vulkan_graphics_pipeline_v1.h" />
     <ClInclude Include="..\..\..\..\Vulkan\VulkanCore\Include\ogldev_vulkan_graphics_pipeline_v2.h" />
     <ClInclude Include="..\..\..\..\Vulkan\VulkanCore\Include\ogldev_vulkan_graphics_pipeline_v3.h" />
     <ClInclude Include="..\..\..\..\Vulkan\VulkanCore\Include\ogldev_vulkan_graphics_pipeline_v4.h" />
@@ -90,10 +93,17 @@
     <ClInclude Include="..\..\..\..\Vulkan\VulkanCore\Include\ogldev_vulkan_util.h" />
     <ClInclude Include="..\..\..\..\Vulkan\VulkanCore\Include\ogldev_vulkan_wrapper.h" />
     <ClInclude Include="..\..\..\..\Vulkan\VulkanCore\Include\Pipelines\ogldev_vulkan_fsquad_pipeline.h" />
+    <ClInclude Include="..\..\..\..\Vulkan\VulkanCore\Include\Pipelines\ogldev_vulkan_lighting_pipeline.h" />
+    <ClInclude Include="..\..\..\..\Vulkan\VulkanCore\Include\Pipelines\ogldev_vulkan_shadow_pipeline.h" />
     <ClInclude Include="..\..\..\..\Vulkan\VulkanCore\Include\Pipelines\ogldev_vulkan_texgen_pipeline.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\..\..\Vulkan\VulkanCore\Shaders\FSQuad.vert" />
+    <None Include="..\..\..\..\Vulkan\VulkanCore\Shaders\lighting.frag" />
+    <None Include="..\..\..\..\Vulkan\VulkanCore\Shaders\lighting.vert" />
+    <None Include="..\..\..\..\Vulkan\VulkanCore\Shaders\lighting_pbr.frag" />
+    <None Include="..\..\..\..\Vulkan\VulkanCore\Shaders\shadow.frag" />
+    <None Include="..\..\..\..\Vulkan\VulkanCore\Shaders\shadow.vert" />
     <None Include="..\..\..\..\Vulkan\VulkanCore\Shaders\skybox.frag" />
     <None Include="..\..\..\..\Vulkan\VulkanCore\Shaders\skybox.vert" />
     <None Include="..\..\..\..\Vulkan\VulkanCore\Shaders\skybox_hdr.frag" />

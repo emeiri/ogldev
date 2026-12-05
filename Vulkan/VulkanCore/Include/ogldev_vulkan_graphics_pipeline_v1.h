@@ -26,11 +26,11 @@
 
 namespace OgldevVK {
 
-class GraphicsPipeline {
+class GraphicsPipelineV1 {
 
 public:
 
-	GraphicsPipeline(VkDevice Device,
+	GraphicsPipelineV1(VkDevice Device,
 					 GLFWwindow* pWindow,
 					 VkRenderPass RenderPass,
 					 VkShaderModule vs,
@@ -42,7 +42,7 @@ public:
 					 bool DepthEnabled);
 
 
-	~GraphicsPipeline();
+	~GraphicsPipelineV1();
 
 	void Bind(VkCommandBuffer CmdBuf, int ImageIndex);
 
