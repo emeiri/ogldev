@@ -490,22 +490,22 @@ void PreBakedRenderer::LoadLightsFromModel()
 
 void PreBakedRenderer::LoadPBRTextures()
 {
-	m_vkCore.CreateTextureFromKTX("../../../Content/textures/brdfLUT.ktx", m_brdfLUT);
+	m_vkCore.CreateTextureFromKTX("../../Content/textures/brdfLUT.ktx", m_brdfLUT);
 
-	m_vkCore.CreateTextureFromKTX("../../../Content/textures/piazza_bologni_1k_irradiance.ktx", m_irradianceMap);
+	m_vkCore.CreateTextureFromKTX("../../Content/textures/piazza_bologni_1k_irradiance.ktx", m_irradianceMap);
 
-	m_vkCore.CreateTextureFromKTX("../../../Content/textures/piazza_bologni_1k_prefilter.ktx", m_envMap);
+	m_vkCore.CreateTextureFromKTX("../../Content/textures/piazza_bologni_1k_prefilter.ktx", m_envMap);
 }
 
 
 
 void PreBakedRenderer::CreateShaders()
 {
-	m_vs = OgldevVK::CreateShaderModuleFromText(m_device, "../Common/lighting.vert");
+	m_vs = OgldevVK::CreateShaderModuleFromText(m_device, "../VulkanCore/Shaders/lighting.vert");
 
-	m_fs = OgldevVK::CreateShaderModuleFromText(m_device, "../Common/lighting.frag");
+	m_fs = OgldevVK::CreateShaderModuleFromText(m_device, "../VulkanCore/Shaders/lighting.frag");
 
-	m_pbrFs = OgldevVK::CreateShaderModuleFromText(m_device, "../Common/lighting_pbr.frag");
+	m_pbrFs = OgldevVK::CreateShaderModuleFromText(m_device, "../VulkanCore/Shaders/lighting_pbr.frag");
 }
 
 

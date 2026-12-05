@@ -46,9 +46,9 @@ void ShadowProgram::Init(VulkanCore& vkCore, VkDescriptorPool DescPool,
 	m_shadowMapWidth = ShadowMapWidth;
 	m_shadowMapHeight = ShadowMapHeight;
 
-	m_vs = OgldevVK::CreateShaderModuleFromText(vkCore.GetDevice(), "../Common/shadow.vert");
+	m_vs = OgldevVK::CreateShaderModuleFromText(vkCore.GetDevice(), "../VulkanCore/Shaders/shadow.vert");
 
-	m_fs = OgldevVK::CreateShaderModuleFromText(vkCore.GetDevice(), "../Common/shadow.frag");
+	m_fs = OgldevVK::CreateShaderModuleFromText(vkCore.GetDevice(), "../VulkanCore/Shaders/shadow.frag");
 
 	GraphicsPipeline::Init(vkCore, VK_FORMAT_UNDEFINED, DescPool, m_vs, m_fs, NULL, NULL);
 }

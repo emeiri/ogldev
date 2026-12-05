@@ -57,6 +57,7 @@
     <ClCompile Include="..\..\..\..\Vulkan\VulkanCore\Source\skybox.cpp" />
     <ClCompile Include="..\..\..\..\Vulkan\VulkanCore\Source\skybox_hdr.cpp" />
     <ClCompile Include="..\..\..\..\Vulkan\VulkanCore\Source\texture.cpp" />
+    <ClCompile Include="..\..\..\..\Vulkan\VulkanCore\Source\tone_mapping_pipeline.cpp" />
     <ClCompile Include="..\..\..\..\Vulkan\VulkanCore\Source\util.cpp" />
     <ClCompile Include="..\..\..\..\Vulkan\VulkanCore\Source\wrapper.cpp" />
   </ItemGroup>

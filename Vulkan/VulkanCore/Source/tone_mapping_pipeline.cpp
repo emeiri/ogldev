@@ -20,8 +20,8 @@
 #include "ogldev_types.h"
 #include "ogldev_util.h"
 #include "ogldev_vulkan_util.h"
-#include "tone_mapping_program.h"
 #include "ogldev_vulkan_shader.h"
+#include "Pipelines/ogldev_vulkan_tone_mapping_pipeline.h"
 
 #define NO_TONE_MAPPING 0
 #define REINHARD        1
@@ -33,9 +33,9 @@ void ToneMappingProgram::Init(VulkanCore& vkCore, VkDescriptorPool DescPool)
 {	
 	m_numImages = vkCore.GetNumImages();
 
-	m_vs = OgldevVK::CreateShaderModuleFromText(vkCore.GetDevice(), "full_screen_tri.vert");
+	m_vs = OgldevVK::CreateShaderModuleFromText(vkCore.GetDevice(), "../VulkanCore/Shaders/full_screen_tri.vert");
 
-	m_fs = OgldevVK::CreateShaderModuleFromText(vkCore.GetDevice(), "tone_map.frag");
+	m_fs = OgldevVK::CreateShaderModuleFromText(vkCore.GetDevice(), "../VulkanCore/Shaders/tone_map.frag");
 
 	GraphicsPipeline::Init(vkCore, DescPool, m_vs, m_fs, NULL, NULL);
 }

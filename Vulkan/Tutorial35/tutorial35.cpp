@@ -18,7 +18,7 @@
     Vulkan Lighting Test
 */
 
-#include "../Common/prebaked_renderer.h"
+#include "ogldev_vulkan_prebaked_renderer.h"
 
 #define WINDOW_WIDTH 2560
 #define WINDOW_HEIGHT 1440
@@ -27,11 +27,11 @@
 
 static const float FIXED_DELTA_TIME = 1.0f / 120.0f;
 
-class VulkanLightingTest : public GameCallbacks {
+class Tutorial35 : public OgldevVK::GameCallbacks {
 
 public:
     
-    VulkanLightingTest(int WindowWidth, int WindowHeight) 
+    Tutorial35(int WindowWidth, int WindowHeight) 
 		: m_renderer(WindowWidth, WindowHeight, APP_NAME, this)
     {        
     }
@@ -43,7 +43,7 @@ public:
     //   std::string AssetPath = "../../../Content/glTF-Sample-Assets/Sponza/Sponza.glb";
       //  std::string AssetPath = "G:/Models/McGuire/lost-empire/lost_empire.glb";
       //  std::string AssetPath = "G:/Models/McGuire/sibenik/sibenik.glb";
-        std::string AssetPath = "../../../Content/DamagedHelmet/DamagedHelmet.gltf";
+        std::string AssetPath = "../../Content/DamagedHelmet/DamagedHelmet.gltf";
         //std::string AssetPath = "G:/Models/glTF-Sample-Assets/Models/ABeautifulGame/glTF/ABeautifulGame.gltf";
         //std::string AssetPath = "G:/Models/glTF-Sample-Assets/Models/AnisotropyBarnLamp/glTF/AnisotropyBarnLamp.gltf";
         //std::string AssetPath = "../../../Content/Sketchfab/adjustable_spannerwrench/scene.gltf";
@@ -71,13 +71,13 @@ public:
     }
 
 private:
-    PreBakedRenderer m_renderer;
+    OgldevVK::PreBakedRenderer m_renderer;
 };
 
 
 int main(int argc, char* argv[])
 {
-    VulkanLightingTest Game(WINDOW_WIDTH, WINDOW_HEIGHT);
+    Tutorial35 Game(WINDOW_WIDTH, WINDOW_HEIGHT);
 
 	Game.Init();
 	Game.Execute();

@@ -168,6 +168,9 @@
     <ClCompile Include="..\..\..\..\Vulkan\VulkanCore\Source\shadow_pipeline.cpp">
       <Filter>Source Files\Vulkan\Pipelines</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\..\..\Vulkan\VulkanCore\Source\tone_mapping_pipeline.cpp">
+      <Filter>Source Files\Vulkan\Pipelines</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\..\..\Vulkan\VulkanCore\Include\ogldev_vulkan_core.h">
