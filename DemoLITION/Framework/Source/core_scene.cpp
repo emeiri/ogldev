@@ -401,10 +401,12 @@ void CoreScene::LightingGUI()
                         ImGui::ColorEdit3("Color", &l.Color.x);
                         ImGui::SliderFloat("Ambient Intensity", &l.AmbientIntensity, 0.0f, 10.0f);
                         ImGui::SliderFloat("Diffuse Intensity", &l.DiffuseIntensity, 0.0f, 10.0f);
-                        Vector3f& Dir = l.WorldDirection;
-                        ImGui::Text("Direction: %.3f, %.3f, %.3f", Dir.x, Dir.y, Dir.z);                        
-                        ImGui::SliderFloat3("Direction", &Dir.x, -1.0f, 1.0f);
-                        Dir = Dir.Normalize();
+
+                        vec3 LightDir(-l.WorldDirection.x, -l.WorldDirection.y, -l.WorldDirection.z);
+                        ImGui::gizmo3D("##Dir1", LightDir, 200.0f, imguiGizmo::modeDirection);
+                        l.WorldDirection = glm::vec3(-LightDir.x, -LightDir.y, -LightDir.z);
+
+                        //l.WorldDirection = glm::normalize(l.WorldDirection);
                         ImGui::TreePop();
                     }
                 }
