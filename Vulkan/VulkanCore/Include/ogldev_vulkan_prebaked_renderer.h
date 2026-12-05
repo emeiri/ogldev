@@ -33,6 +33,7 @@
 #include "Pipelines/ogldev_vulkan_lighting_pipeline.h"
 #include "Pipelines/ogldev_vulkan_shadow_pipeline.h"
 
+namespace OgldevVK {
 
 struct ModelContext {
 	OgldevVK::VkModel* m_pModel = NULL;
@@ -61,11 +62,11 @@ public:
 
 	virtual void UpdateGameState(float DeltaTime) {}
 
-    virtual void OnKey(int Key, int Scancode, int Action, int Mods) {}
+	virtual void OnKey(int Key, int Scancode, int Action, int Mods) {}
 
-    virtual void OnMouseMove(double x, double y) {}
+	virtual void OnMouseMove(double x, double y) {}
 
-    virtual void OnMouseButton(int Button, int Action, int Mods) {}
+	virtual void OnMouseButton(int Button, int Action, int Mods) {}
 
 };
 
@@ -87,11 +88,11 @@ public:
 
 	void Execute();
 
-    OgldevVK::VkModel& GetModel() { return *m_modelContext.m_pModel; }
+	OgldevVK::VkModel& GetModel() { return *m_modelContext.m_pModel; }
 
 private:
 
-    void InitDefaultCamera();
+	void InitDefaultCamera();
 
 	void InitCameraFromModel();
 
@@ -107,11 +108,11 @@ private:
 
 	void CreateOffscreenImages();
 
-    void CreateShadowMaps();
+	void CreateShadowMaps();
 
 	void CreateMesh(const std::string& AssetPath);
 
-    void LoadLightsFromModel();
+	void LoadLightsFromModel();
 
 	void LoadPBRTextures();
 
@@ -149,7 +150,7 @@ private:
 	OgldevVK::VulkanQueue* m_pQueue = NULL;
 	VkDevice m_device = NULL;
 	std::vector<OgldevVK::OffscreenImage> m_offscreenImages;
-	std::vector< std::vector<OgldevVK::VulkanTexture > > m_shadowMaps;   
+	std::vector< std::vector<OgldevVK::VulkanTexture > > m_shadowMaps;
 	std::vector<OgldevVK::BufferAndMemory> m_uniformBuffersLightTransforms;
 	int m_numImages = 0;
 	struct MeshCmdBufs {
@@ -157,19 +158,19 @@ private:
 	};
 	std::vector<MeshCmdBufs> m_lightPassCmdBufs;	// dim: lighting modes
 	std::vector<MeshCmdBufs> m_pbrLightPassCmdBufs;	// dim: lighting modes
-    std::vector< std::vector<VkCommandBuffer> > m_shadowPassCmdBufs; // outer dim: m_numImages, inner dim: MAX_NUM_LIGHTS
+	std::vector< std::vector<VkCommandBuffer> > m_shadowPassCmdBufs; // outer dim: m_numImages, inner dim: MAX_NUM_LIGHTS
 	std::vector<VkCommandBuffer> m_swapChainColorToPresentCmdBufs;
 	std::vector<VkCommandBuffer> m_fallbackCopyCmdBufs;
-    VkCommandBuffer m_utilCmdBuf = VK_NULL_HANDLE;
+	VkCommandBuffer m_utilCmdBuf = VK_NULL_HANDLE;
 	VkShaderModule m_vs = VK_NULL_HANDLE;
 	VkShaderModule m_fs = VK_NULL_HANDLE;
 	VkShaderModule m_pbrFs = VK_NULL_HANDLE;
 	OgldevVK::LightingProgram m_pipelines[OgldevVK::NUM_LIGHTING_MODES];
 	OgldevVK::LightingProgram m_pbrPipelines[OgldevVK::NUM_LIGHTING_MODES];
-    OgldevVK::ShadowProgram m_shadowProgram;
+	OgldevVK::ShadowProgram m_shadowProgram;
 	ModelContext m_modelContext;
 	GLMCameraFirstPerson* m_pGameCamera = NULL;
-    GLMCameraFirstPerson m_defaultCameraPers;
+	GLMCameraFirstPerson m_defaultCameraPers;
 	OgldevVK::ImGUIRenderer m_imGUIRenderer;
 	int m_windowWidth = 0;
 	int m_windowHeight = 0;
@@ -181,11 +182,13 @@ private:
 
 	// GUI state
 	bool m_showGui = false;
-    bool m_isPBR = true;
+	bool m_isPBR = true;
 	OgldevVK::LIGHTING_MODE m_lightingMode = OgldevVK::LIGHTING_MODE_FULL;
 	std::string m_appName;
 	GameCallbacks* m_pGameCallbacks = NULL;
-    float m_exposure = 0.6f;
-    float m_iblIntensity = 1.0f;
-    std::vector<OgldevVK::LightSource> m_lights;
+	float m_exposure = 0.6f;
+	float m_iblIntensity = 1.0f;
+	std::vector<OgldevVK::LightSource> m_lights;
 };
+
+}
