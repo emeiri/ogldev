@@ -97,9 +97,11 @@
     <ClInclude Include="..\..\..\..\Vulkan\VulkanCore\Include\Pipelines\ogldev_vulkan_lighting_pipeline.h" />
     <ClInclude Include="..\..\..\..\Vulkan\VulkanCore\Include\Pipelines\ogldev_vulkan_shadow_pipeline.h" />
     <ClInclude Include="..\..\..\..\Vulkan\VulkanCore\Include\Pipelines\ogldev_vulkan_texgen_pipeline.h" />
+    <ClInclude Include="..\..\..\..\Vulkan\VulkanCore\Include\Pipelines\ogldev_vulkan_tone_mapping_pipeline.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\..\..\Vulkan\VulkanCore\Shaders\FSQuad.vert" />
+    <None Include="..\..\..\..\Vulkan\VulkanCore\Shaders\full_screen_tri.vert" />
     <None Include="..\..\..\..\Vulkan\VulkanCore\Shaders\lighting.frag" />
     <None Include="..\..\..\..\Vulkan\VulkanCore\Shaders\lighting.vert" />
     <None Include="..\..\..\..\Vulkan\VulkanCore\Shaders\lighting_pbr.frag" />
@@ -109,6 +111,7 @@
     <None Include="..\..\..\..\Vulkan\VulkanCore\Shaders\skybox.vert" />
     <None Include="..\..\..\..\Vulkan\VulkanCore\Shaders\skybox_hdr.frag" />
     <None Include="..\..\..\..\Vulkan\VulkanCore\Shaders\skybox_hdr.vert" />
+    <None Include="..\..\..\..\Vulkan\VulkanCore\Shaders\tone_map.frag" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>17.0</VCProjectVersion>

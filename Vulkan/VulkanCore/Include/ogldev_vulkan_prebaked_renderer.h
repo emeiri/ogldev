@@ -32,6 +32,7 @@
 #include "ogldev_glm_camera.h"
 #include "Pipelines/ogldev_vulkan_lighting_pipeline.h"
 #include "Pipelines/ogldev_vulkan_shadow_pipeline.h"
+#include "Pipelines/ogldev_vulkan_tone_mapping_pipeline.h"
 
 namespace OgldevVK {
 
@@ -160,6 +161,7 @@ private:
 	std::vector<MeshCmdBufs> m_pbrLightPassCmdBufs;	// dim: lighting modes
 	std::vector< std::vector<VkCommandBuffer> > m_shadowPassCmdBufs; // outer dim: m_numImages, inner dim: MAX_NUM_LIGHTS
 	std::vector<VkCommandBuffer> m_swapChainColorToPresentCmdBufs;
+	std::vector<VkCommandBuffer> m_toneMappingCmdBufs;
 	std::vector<VkCommandBuffer> m_fallbackCopyCmdBufs;
 	VkCommandBuffer m_utilCmdBuf = VK_NULL_HANDLE;
 	VkShaderModule m_vs = VK_NULL_HANDLE;
@@ -167,8 +169,10 @@ private:
 	VkShaderModule m_pbrFs = VK_NULL_HANDLE;
 	OgldevVK::LightingProgram m_pipelines[OgldevVK::NUM_LIGHTING_MODES];
 	OgldevVK::LightingProgram m_pbrPipelines[OgldevVK::NUM_LIGHTING_MODES];
+    OgldevVK::ToneMappingProgram m_toneMappingPipeline;    
 	OgldevVK::ShadowProgram m_shadowProgram;
 	ModelContext m_modelContext;
+	std::vector<VkDescriptorSet> m_toneMappingDescSets;
 	GLMCameraFirstPerson* m_pGameCamera = NULL;
 	GLMCameraFirstPerson m_defaultCameraPers;
 	OgldevVK::ImGUIRenderer m_imGUIRenderer;
@@ -183,6 +187,7 @@ private:
 	// GUI state
 	bool m_showGui = false;
 	bool m_isPBR = true;
+    bool m_enableToneMapping = true;
 	OgldevVK::LIGHTING_MODE m_lightingMode = OgldevVK::LIGHTING_MODE_FULL;
 	std::string m_appName;
 	GameCallbacks* m_pGameCallbacks = NULL;

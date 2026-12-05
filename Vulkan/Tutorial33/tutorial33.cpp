@@ -187,7 +187,6 @@ public:
 		if (m_enableToneMapping) {
 		    SubmissionCmdBufs.push_back(m_toneMappingCmdBufs[ImageIndex]);
 		} else {
-			// Fallback Blit Path
 			SubmissionCmdBufs.push_back(m_fallbackCopyCmdBufs[ImageIndex]);
         }
 

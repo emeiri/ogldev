@@ -29,7 +29,6 @@
 #include "ogldev_vulkan_wrapper.h"
 #include "ogldev_vulkan_shader.h"
 
-
 namespace OgldevVK {
 
 #define MAX_TEXTURES 4096
@@ -95,6 +94,7 @@ PreBakedRenderer::~PreBakedRenderer()
 	}
 
 	m_shadowProgram.Destroy();
+    m_toneMappingPipeline.Destroy();    
 
 	for (int i = 0; i < (int)m_offscreenImages.size(); i++) {
 		m_offscreenImages[i].Destroy(m_device);
@@ -160,9 +160,13 @@ void PreBakedRenderer::RenderScene()
 	}
 
 	SubmissionCmdBufs.push_back(m_isPBR ? m_pbrLightPassCmdBufs[m_lightingMode].m_cbs[ImageIndex] :
-		m_lightPassCmdBufs[m_lightingMode].m_cbs[ImageIndex]);
+		                                  m_lightPassCmdBufs[m_lightingMode].m_cbs[ImageIndex]);
 
-	SubmissionCmdBufs.push_back(m_fallbackCopyCmdBufs[ImageIndex]);
+    if (m_enableToneMapping) {
+	    SubmissionCmdBufs.push_back(m_toneMappingCmdBufs[ImageIndex]);
+	} else {
+  	    SubmissionCmdBufs.push_back(m_fallbackCopyCmdBufs[ImageIndex]);
+    }
 
 	if (m_showGui) {
 		UpdateGUI();
@@ -404,6 +408,9 @@ void PreBakedRenderer::CreateMesh(const std::string& AssetPath)
 	CreateUniformBuffers(0);
 	CreateDescriptorSets(0, ModelDescs[0]);
 
+	m_toneMappingPipeline.AllocDescSets(m_toneMappingDescSets);
+    m_toneMappingPipeline.UpdateDescriptorSets(m_toneMappingDescSets, m_offscreenImages);
+
 	m_bigTextureArray.CreateTextureArray(ModelDescs);
 
 	LoadLightsFromModel();
@@ -513,6 +520,7 @@ void PreBakedRenderer::CreatePipelines()
 	}
 
 	m_shadowProgram.Init(m_vkCore, m_descPool, m_pipelines[0].GetDescSetLayouts(), SHADOW_MAP_WIDTH, SHADOW_MAP_HEIGHT);
+    m_toneMappingPipeline.Init(m_vkCore, m_descPool);    
 }
 
 
@@ -564,6 +572,8 @@ void PreBakedRenderer::RecordCommandBuffers()
 	}
 
 	RecordShadowPassCommandBuffers();
+    
+	RecordToneMappingCommandBuffers();    
 
 	RecordFallbackCopyCommandBuffers();
 
@@ -690,6 +700,38 @@ void PreBakedRenderer::RecordFallbackCopyCommandBuffers()
 }
 
 
+void PreBakedRenderer::RecordToneMappingCommandBuffers()
+{
+	m_toneMappingCmdBufs.resize(m_numImages);
+	m_vkCore.CreateCommandBuffers(m_numImages, m_toneMappingCmdBufs.data());
+
+	for (int i = 0; i < m_numImages; i++) {
+		VkCommandBuffer CmdBuf = m_toneMappingCmdBufs[i];
+		OgldevVK::VulkanBaseImage& SwapChainImage = m_vkCore.GetSwapChainImage(i);
+		OgldevVK::VulkanTexture& OffscreenColorImage = m_offscreenImages[i].m_color;
+
+		OgldevVK::BeginCommandBuffer(CmdBuf, VK_COMMAND_BUFFER_USAGE_SIMULTANEOUS_USE_BIT);
+
+		OffscreenColorImage.TransitionLayout(CmdBuf,
+											VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+											VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+
+        SwapChainImage.TransitionLayout(CmdBuf, 
+										VK_IMAGE_LAYOUT_UNDEFINED, 
+										VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
+
+		m_vkCore.BeginDynamicRenderingSwapChain(CmdBuf, i, NULL, NULL);
+        m_toneMappingPipeline.Bind(CmdBuf, m_toneMappingDescSets[i]);
+		m_toneMappingPipeline.RecordCommandBuffer(CmdBuf);
+
+        vkCmdEndRendering(CmdBuf);
+			
+		VkResult res = vkEndCommandBuffer(CmdBuf);
+		CHECK_VK_RESULT(res, "Failed to record tone mapping command buffer\n");
+	}
+}
+
+
 void PreBakedRenderer::RecordSwapChainColorToPresentCommandBuffers()
 {
 	m_swapChainColorToPresentCmdBufs.resize(m_numImages);
@@ -811,7 +853,8 @@ void PreBakedRenderer::UpdateGUI()
 
 		ImGui::PopID();
 	}
-
+    
+    ImGui::Checkbox("Enable Tone Mapping", &m_enableToneMapping);
 	ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
 
 	ImGui::End();
