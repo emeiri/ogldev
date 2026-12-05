@@ -44,21 +44,24 @@ public:
         std::string AssetPath = "../Content/glTF-Sample-Assets/Sponza/Sponza.glb";
         ModelLoadFlags flags;
         flags.ConvertToLeftHanded = true;
-        m_pScene = m_pRenderingSystem->CreateScene(AssetPath, flags);
-      //  m_pScene->SetClearColor(Vector4f(0.0f, 1.0f, 0.0f, 1.0f));
+        //m_pScene = m_pRenderingSystem->CreateScene(AssetPath, flags);
+        m_pScene = m_pRenderingSystem->CreateEmptyScene();
+        m_pScene->SetClearColor(Vector4f(45.0f/255.0f, 40.0f/255.0f, 42.0f/255.0f, 1.0f));
 
         m_pScene->GetConfig()->ControlHDR(true);
         m_pScene->GetConfig()->ControlBloom(true);
 
         Explosion explosion;
-        explosion.m_pos = glm::vec3(2.0f, 0.0f, 0.0f);
-        m_pScene->GetExplosions().push_back(explosion);
 
-        explosion.m_pos = glm::vec3(1.0f, 1.0f, 0.0f);
-        m_pScene->GetExplosions().push_back(explosion);
-
-        explosion.m_pos = glm::vec3(3.0f, 2.0f, 0.0f);
-        m_pScene->GetExplosions().push_back(explosion);
+        for (int i = 1; i <= 20; i++) {
+            explosion.m_pos = glm::vec3(RandomFloatRange(-5.0f, 5.0f), RandomFloatRange(-5.0f, 5.0f), (float)(i * 10));
+            explosion.m_radius = (float)i * 0.5f;
+            explosion.m_displacement = RandomFloatRange(0.1f, 1.0f);
+            explosion.m_noiseScale = RandomFloatRange(0.1f, 0.5f);
+            explosion.m_speed = RandomFloatRange(0.05f, 0.5f);
+            explosion.m_lifeTimeInSeconds = RandomFloatRange(0.75f, 2.5f);
+            m_pScene->GetExplosions().push_back(explosion);
+        }
 
         DirectionalLight DirLight;
         DirLight.Color = Vector3f(1.0f, 1.0f, 1.0f);
