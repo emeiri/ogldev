@@ -43,10 +43,24 @@ namespace OgldevVK {
 VkFormat OffscreenColorFormat = VK_FORMAT_R16G16B16A16_SFLOAT;
 
 PreBakedRenderer::PreBakedRenderer(int WindowWidth, int WindowHeight,
+	                               const std::string& AppName, GameCallbacks* pGameCallbacks)
+{
+	m_windowSize[0].m_width = WindowWidth;
+	m_windowSize[0].m_height = WindowHeight;
+	m_appName = AppName;
+	m_pGameCallbacks = pGameCallbacks;
+	m_lights.resize(MAX_NUM_LIGHTS);
+}
+
+
+PreBakedRenderer::PreBakedRenderer(int WindowWidth1, int WindowHeight1,
+	int WindowWidth2, int WindowHeight2,
 	const std::string& AppName, GameCallbacks* pGameCallbacks)
 {
-	m_windowWidth = WindowWidth;
-	m_windowHeight = WindowHeight;
+	m_windowSize[0].m_width = WindowWidth1;
+	m_windowSize[0].m_height = WindowHeight1;
+	m_windowSize[1].m_width = WindowWidth2;
+	m_windowSize[1].m_height = WindowHeight2;
 	m_appName = AppName;
 	m_pGameCallbacks = pGameCallbacks;
 	m_lights.resize(MAX_NUM_LIGHTS);
@@ -114,13 +128,23 @@ PreBakedRenderer::~PreBakedRenderer()
 
 	vkDestroyDescriptorPool(m_device, m_descPool, NULL);
 
+    glfwDestroyWindow(m_pWindow);
+    if (m_pWindow2) {
+        glfwDestroyWindow(m_pWindow2);
+    }
+
 	glfwTerminate();
 }
 
 
 void PreBakedRenderer::Init(const std::string& AssetPath)
 {
-	m_pWindow = OgldevVK::glfw_vulkan_init(m_windowWidth, m_windowHeight, m_appName.c_str());
+	m_pWindow = OgldevVK::glfw_vulkan_init(m_windowSize[0].m_width, m_windowSize[0].m_height, m_appName.c_str());
+
+	if (m_windowSize[1].m_width > 0 && m_windowSize[1].m_height > 0) {
+        std::string Title2 = m_appName + " (2)";
+		m_pWindow2 = OgldevVK::glfw_vulkan_create_window(m_windowSize[1].m_width, m_windowSize[1].m_height, Title2.c_str());
+	}
 
 	m_vkCore.Init(m_appName.c_str(), m_pWindow, (OgldevVK::InitFlags)(OgldevVK::OGLDEV_VK_INIT_COMPUTE_ENABLED));
 	m_device = m_vkCore.GetDevice();
@@ -141,6 +165,9 @@ void PreBakedRenderer::Init(const std::string& AssetPath)
 	InitCameraFromModel();
 	// The object is ready to receive callbacks
 	OgldevVK::glfw_vulkan_set_callbacks(m_pWindow, this);
+    if (m_pWindow2) {
+        OgldevVK::glfw_vulkan_set_callbacks(m_pWindow2, this);
+    }
 	m_imGUIRenderer.Init(&m_vkCore);
 }
 
@@ -183,6 +210,10 @@ void PreBakedRenderer::RenderScene()
 
 void PreBakedRenderer::Key(GLFWwindow* pWindow, int Key, int Scancode, int Action, int Mods)
 {
+
+    printf("[%s] Key: %d, Scancode: %d, Action: %d, Mods: %d\n", 
+			pWindow == m_pWindow ? "main" : "second", Key, Scancode, Action, Mods);
+
 	bool Handled = true;
 	bool Press = Action != GLFW_RELEASE;
 
@@ -240,7 +271,8 @@ void PreBakedRenderer::Execute()
 
 	int Frames = 0;
 	float FPSTime = 0.0f;
-	while (!glfwWindowShouldClose(m_pWindow)) {
+	while (!glfwWindowShouldClose(m_pWindow) && 
+		  (!m_pWindow2 || !glfwWindowShouldClose(m_pWindow2))) {
 		double Time = glfwGetTime();
 		float dt = (float)(Time - CurTime);
 		if (m_pGameCallbacks) {
@@ -271,8 +303,8 @@ void PreBakedRenderer::InitDefaultCamera()
 	glm::vec3 DefaultTarget(0.0f, 0.0f, 1.0f);
 	glm::vec3 DefaultUp(0.0f, 1.0f, 0.0f);
 	PersProjInfo DefaultPersProj;
-	DefaultPersProj.Width = (float)m_windowWidth;
-	DefaultPersProj.Height = (float)m_windowHeight;
+	DefaultPersProj.Width = (float)m_windowSize[0].m_width;
+	DefaultPersProj.Height = (float)m_windowSize[0].m_height;
 	DefaultPersProj.FOV = 45.0f;
 	DefaultPersProj.zNear = 0.1f;
 	DefaultPersProj.zFar = 1000.0f;

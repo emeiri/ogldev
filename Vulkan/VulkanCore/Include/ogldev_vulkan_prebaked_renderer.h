@@ -77,6 +77,10 @@ public:
 
 	PreBakedRenderer(int WindowWidth, int WindowHeight, const std::string& AppName, GameCallbacks* pGameCallbacks);
 
+	PreBakedRenderer(int WindowWidth1, int WindowHeight1, 
+					 int WindowWidth2, int WindowHeight2, 
+					 const std::string& AppName, GameCallbacks* pGameCallbacks);
+
 	~PreBakedRenderer();
 
 	void Init(const std::string& AssetPath);
@@ -146,6 +150,7 @@ private:
 	void RenderScene();
 
 	GLFWwindow* m_pWindow = NULL;
+	GLFWwindow* m_pWindow2 = NULL;
 	OgldevVK::VulkanCore m_vkCore;
 	VkDescriptorPool m_descPool = VK_NULL_HANDLE;
 	OgldevVK::VulkanQueue* m_pQueue = NULL;
@@ -176,8 +181,10 @@ private:
 	GLMCameraFirstPerson* m_pGameCamera = NULL;
 	GLMCameraFirstPerson m_defaultCameraPers;
 	OgldevVK::ImGUIRenderer m_imGUIRenderer;
-	int m_windowWidth = 0;
-	int m_windowHeight = 0;
+	struct {
+        int m_width = 0;
+        int m_height = 0;
+	} m_windowSize[2];
 	OgldevVK::BigTextureArray m_bigTextureArray;
 	OgldevVK::VulkanTexture m_brdfLUT;
 	OgldevVK::VulkanTexture m_irradianceMap;
