@@ -161,6 +161,8 @@ public:
     void BeginDynamicRendering(VkCommandBuffer CmdBuf, VkImageView ImageView, VkClearValue* pClearColor, 
 							   VkImageView DepthView, VkClearValue* pDepthValue, const VkExtent2D* pRenderExtent = NULL);
 
+	VulkanWindow* AddWindow(GLFWwindow* pWindow);
+
 	VkFormat GetSwapChainFormat() const { return m_mainWindow.GetSwapChainFormat(); }
 
 	VkFormat GetDepthFormat() const { return m_physDevices.Selected().m_depthFormat; }
@@ -236,12 +238,14 @@ private:
 	VkInstance m_instance = VK_NULL_HANDLE;
 	VkDebugUtilsMessengerEXT m_debugMessenger = VK_NULL_HANDLE;
     VulkanWindow m_mainWindow = {};
+    std::vector<VulkanWindow*> m_secondaryWindows;
 	VulkanPhysicalDevices m_physDevices;
 	u32 m_queueFamily = 0;
 	VkDevice m_device = VK_NULL_HANDLE;
 	VkCommandPool m_cmdBufPool = VK_NULL_HANDLE;
 	VkCommandBuffer m_copyCmdBuf = VK_NULL_HANDLE;
 	bool m_depthEnabled = false;
+    bool m_disableSwapChainSRGB = false;
 	struct {
 		int Major = 0;
 		int Minor = 0;

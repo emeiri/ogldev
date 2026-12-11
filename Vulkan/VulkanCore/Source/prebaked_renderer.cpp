@@ -163,11 +163,18 @@ void PreBakedRenderer::Init(const std::string& AssetPath)
 	RecordCommandBuffers();
 	InitDefaultCamera();
 	InitCameraFromModel();
-	// The object is ready to receive callbacks
+
+    // The object is ready to receive callbacks
 	OgldevVK::glfw_vulkan_set_callbacks(m_pWindow, this);
     if (m_pWindow2) {
+		OgldevVK::VulkanWindow* pVulkanWindow2 = m_vkCore.AddWindow(m_pWindow2);
+        printf("Secondary window added, swap chain format: %d\n", (int)pVulkanWindow2->GetSwapChainFormat());
+        printf("Secondary window swap chain extent: %d x %d\n", pVulkanWindow2->GetSwapChainExtent().width, 
+																pVulkanWindow2->GetSwapChainExtent().height);
+        printf("Secondary window num images: %d\n", pVulkanWindow2->GetNumImages());
         OgldevVK::glfw_vulkan_set_callbacks(m_pWindow2, this);
     }
+
 	m_imGUIRenderer.Init(&m_vkCore);
 }
 

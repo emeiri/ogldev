@@ -31,7 +31,7 @@ public:
 	VulkanQueue() {}
 	~VulkanQueue() {}
 
-	void Init(VkDevice Device, VkSwapchainKHR SwapChain, u32 QueueFamily, u32 QueueIndex);
+	void Init(VkDevice Device, VkSwapchainKHR SwapChain, u32 QueueFamily, u32 QueueIndex, bool IsPrimary);
 
 	void Destroy();
 
@@ -55,6 +55,7 @@ private:
 
 	void CreateSyncObjects();
 
+    bool m_isPrimary = true;
 	VkDevice m_device = VK_NULL_HANDLE;
 	VkSwapchainKHR m_swapChain = VK_NULL_HANDLE;
 	VkQueue m_queue = VK_NULL_HANDLE;

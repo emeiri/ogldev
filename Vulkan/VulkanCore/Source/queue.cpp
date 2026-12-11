@@ -28,12 +28,13 @@
 namespace OgldevVK {
 
 
-void VulkanQueue::Init(VkDevice Device, VkSwapchainKHR SwapChain, u32 QueueFamily, u32 QueueIndex)
+void VulkanQueue::Init(VkDevice Device, VkSwapchainKHR SwapChain, u32 QueueFamily, u32 QueueIndex, bool IsPrimary)
 {
 	m_device = Device;
 	m_swapChain = SwapChain;
 
 	vkGetDeviceQueue(Device, QueueFamily, QueueIndex, &m_queue);
+	m_isPrimary = IsPrimary;
 
 	VkResult res = vkGetSwapchainImagesKHR(Device, SwapChain, &m_numImages, NULL);
 	CHECK_VK_RESULT(res, "vkGetSwapchainImagesKHR");
@@ -183,7 +184,9 @@ void VulkanQueue::Present(u32 ImageIndex)
 {
 	assert(ImageIndex == m_acquiredImageIndex);
 
-	Regress::EndFrame(&ImageIndex);
+    if (m_isPrimary) {
+        Regress::EndFrame(&ImageIndex);
+    }
 
 	VkPresentInfoKHR PresentInfo = {
 		.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR,

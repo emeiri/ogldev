@@ -109,14 +109,20 @@ VulkanCore::~VulkanCore()
 
     m_mainWindow.Destroy(m_device);
 
-	vkDestroyDevice(m_device, NULL);
-
 	PFN_vkDestroySurfaceKHR vkDestroySurface = VK_NULL_HANDLE;
 	vkDestroySurface = (PFN_vkDestroySurfaceKHR)vkGetInstanceProcAddr(m_instance, "vkDestroySurfaceKHR");
 	if (!vkDestroySurface) {
 		OGLDEV_ERROR0("Cannot find address of vkDestroySurfaceKHR\n");
 		exit(1);
 	}
+
+    for (VulkanWindow* pWindow : m_secondaryWindows) {
+        pWindow->Destroy(m_device);
+		vkDestroySurface(m_instance, pWindow->m_surface, NULL);
+        delete pWindow;
+    }
+
+	vkDestroyDevice(m_device, NULL);
 
 	vkDestroySurface(m_instance, m_mainWindow.m_surface, NULL);
 
@@ -166,10 +172,10 @@ void VulkanCore::Init(const char* pAppName, GLFWwindow* pWindow, InitFlags Flags
 	
 	CreateDevice();
     QuerySurfaceProps(m_mainWindow);
-    bool DisableSRGB = (Flags & OGLDEV_VK_INIT_DISABLE_SWAPCHAIN_SRGB) != 0;
-	CreateSwapChain(m_mainWindow, DisableSRGB);
+    m_disableSwapChainSRGB = (Flags & OGLDEV_VK_INIT_DISABLE_SWAPCHAIN_SRGB) != 0;
+	CreateSwapChain(m_mainWindow, m_disableSwapChainSRGB);
 	CreateCommandBufferPool();
-	m_mainWindow.m_queue.Init(m_device, m_mainWindow.m_swapChain, m_queueFamily, 0);
+	m_mainWindow.m_queue.Init(m_device, m_mainWindow.m_swapChain, m_queueFamily, 0, true);
 	CreateCommandBuffers(1, &m_copyCmdBuf);
 	if (m_depthEnabled) {
 		CreateDepthResources(m_mainWindow);
@@ -1723,6 +1729,43 @@ void VulkanCore::BeginDynamicRendering(VkCommandBuffer CmdBuf, VkImageView Image
 	};
 
 	vkCmdBeginRendering(CmdBuf, &RenderingInfo);
+}
+
+
+VulkanWindow* VulkanCore::AddWindow(GLFWwindow* pWindow)
+{
+    VulkanWindow* pNewWindow = new VulkanWindow();
+    pNewWindow->m_pWindow = pWindow;
+    CreateSurface(*pNewWindow);
+
+    const PhysicalDevice& PhysDev = m_physDevices.Selected();
+
+    VkBool32 SupportsPresent = false;
+	VkResult res = vkGetPhysicalDeviceSurfaceSupportKHR(PhysDev.m_physDevice, m_queueFamily, pNewWindow->m_surface, &SupportsPresent);
+	CHECK_VK_RESULT(res, "vkGetPhysicalDeviceSurfaceSupportKHR error\n");
+
+	if (!SupportsPresent) {
+        printf("Error: The selected physical device does not support presenting to the new window's surface\n");
+        assert(0);
+        exit(1);
+	}
+
+    QuerySurfaceProps(*pNewWindow);
+
+	CreateSwapChain(*pNewWindow, m_disableSwapChainSRGB);
+
+	assert(pNewWindow->GetNumImages() <= m_mainWindow.GetNumImages());
+	assert(pNewWindow->GetSwapChainFormat() == m_mainWindow.GetSwapChainFormat());
+
+	if (m_depthEnabled) {
+        CreateDepthResources(*pNewWindow);
+	}
+
+    pNewWindow->m_queue.Init(m_device, pNewWindow->m_swapChain, m_queueFamily, 0, false);
+
+    m_secondaryWindows.push_back(pNewWindow);
+
+    return pNewWindow;
 }
 
 
