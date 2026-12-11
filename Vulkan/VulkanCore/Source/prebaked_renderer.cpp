@@ -93,6 +93,10 @@ PreBakedRenderer::~PreBakedRenderer()
 		m_vkCore.FreeCommandBuffers((u32)v.size(), v.data());
 	}
 
+    for (VkCommandBuffer& cb : m_swapChainColorToPresentCmdBufs) {
+        m_vkCore.FreeCommandBuffers(1, &cb);
+    }
+
 	m_modelContext.Destroy(m_device);
 
 	vkDestroyShaderModule(m_device, m_vs, NULL);
@@ -147,6 +151,15 @@ void PreBakedRenderer::Init(const std::string& AssetPath)
 	}
 
 	m_vkCore.Init(m_appName.c_str(), m_pWindow, (OgldevVK::InitFlags)(OgldevVK::OGLDEV_VK_INIT_COMPUTE_ENABLED));
+
+	if (m_pWindow2) {
+		m_pVulkanWindow2 = m_vkCore.AddWindow(m_pWindow2);
+		printf("Secondary window added, swap chain format: %d\n", (int)m_pVulkanWindow2->GetSwapChainFormat());
+		printf("Secondary window swap chain extent: %d x %d\n", m_pVulkanWindow2->GetSwapChainExtent().width,
+			   m_pVulkanWindow2->GetSwapChainExtent().height);
+		printf("Secondary window num images: %d\n", m_pVulkanWindow2->GetNumImages());
+	}
+
 	m_device = m_vkCore.GetDevice();
 	m_numImages = m_vkCore.GetNumImages();
 	m_pQueue = m_vkCore.GetQueue();
@@ -166,12 +179,8 @@ void PreBakedRenderer::Init(const std::string& AssetPath)
 
     // The object is ready to receive callbacks
 	OgldevVK::glfw_vulkan_set_callbacks(m_pWindow, this);
-    if (m_pWindow2) {
-		OgldevVK::VulkanWindow* pVulkanWindow2 = m_vkCore.AddWindow(m_pWindow2);
-        printf("Secondary window added, swap chain format: %d\n", (int)pVulkanWindow2->GetSwapChainFormat());
-        printf("Secondary window swap chain extent: %d x %d\n", pVulkanWindow2->GetSwapChainExtent().width, 
-																pVulkanWindow2->GetSwapChainExtent().height);
-        printf("Secondary window num images: %d\n", pVulkanWindow2->GetNumImages());
+
+	if (m_pWindow2) {
         OgldevVK::glfw_vulkan_set_callbacks(m_pWindow2, this);
     }
 
@@ -212,6 +221,14 @@ void PreBakedRenderer::RenderScene()
 
 	m_pQueue->SubmitAsync(SubmissionCmdBufs);
 	m_pQueue->Present(ImageIndex);
+
+    if (m_pWindow2) {
+        OgldevVK::VulkanQueue* pQueue2 = m_pVulkanWindow2->GetQueue();
+		u32 ImageIndex = pQueue2->AcquireNextImage();
+        VkCommandBuffer CmdBuf = m_secondaryWindowCmdBufs[ImageIndex];
+		pQueue2->SubmitAsync({ CmdBuf });
+        pQueue2->Present(ImageIndex);
+    }
 }
 
 
@@ -617,6 +634,10 @@ void PreBakedRenderer::RecordCommandBuffers()
 	RecordFallbackCopyCommandBuffers();
 
 	RecordSwapChainColorToPresentCommandBuffers();
+    
+	if (m_pWindow2) {
+		RecordSecondaryWindowCommandBuffers();
+	}
 }
 
 
@@ -785,6 +806,45 @@ void PreBakedRenderer::RecordSwapChainColorToPresentCommandBuffers()
 		SwapChainImage.TransitionLayout(CmdBuf,
 			VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
 			VK_IMAGE_LAYOUT_PRESENT_SRC_KHR);
+
+		VkResult res = vkEndCommandBuffer(CmdBuf);
+		CHECK_VK_RESULT(res, "Failed to record transition command buffer\n");
+	}
+}
+
+
+void PreBakedRenderer::RecordSecondaryWindowCommandBuffers()
+{
+    assert(m_pVulkanWindow2);
+	int NumImages = m_pVulkanWindow2->GetNumImages();
+	m_secondaryWindowCmdBufs.resize(NumImages);
+	m_vkCore.CreateCommandBuffers(NumImages, m_secondaryWindowCmdBufs.data());
+    
+	VkClearColorValue ClearColor = { 1.0f, 0.0f, 0.0f, 0.0f };
+
+	VkImageSubresourceRange ImageRange = {
+		.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+		.baseMipLevel = 0,
+		.levelCount = 1,
+		.baseArrayLayer = 0,
+		.layerCount = 1
+	};
+
+
+	for (int i = 0; i < NumImages; i++) {
+		VkCommandBuffer CmdBuf = m_secondaryWindowCmdBufs[i];
+		OgldevVK::VulkanBaseImage& SwapChainImage = m_pVulkanWindow2->GetSwapChainImage(i);
+
+		OgldevVK::BeginCommandBuffer(CmdBuf, VK_COMMAND_BUFFER_USAGE_SIMULTANEOUS_USE_BIT);
+
+		SwapChainImage.TransitionLayout(CmdBuf,
+            VK_IMAGE_LAYOUT_UNDEFINED,
+			VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+
+        vkCmdClearColorImage(CmdBuf, SwapChainImage.m_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+							 &ClearColor, 1, &ImageRange);
+
+        SwapChainImage.TransitionLayout(CmdBuf, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR);
 
 		VkResult res = vkEndCommandBuffer(CmdBuf);
 		CHECK_VK_RESULT(res, "Failed to record transition command buffer\n");

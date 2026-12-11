@@ -141,6 +141,8 @@ private:
 
 	void RecordSwapChainColorToPresentCommandBuffers();
 
+    void RecordSecondaryWindowCommandBuffers();
+
 	void BeginRendering(VkCommandBuffer CmdBuf, VkImageView ImageView, VkImageView DepthView);
 
 	void UpdateGUI();
@@ -151,6 +153,7 @@ private:
 
 	GLFWwindow* m_pWindow = NULL;
 	GLFWwindow* m_pWindow2 = NULL;
+    OgldevVK::VulkanWindow* m_pVulkanWindow2 = NULL;
 	OgldevVK::VulkanCore m_vkCore;
 	VkDescriptorPool m_descPool = VK_NULL_HANDLE;
 	OgldevVK::VulkanQueue* m_pQueue = NULL;
@@ -168,6 +171,7 @@ private:
 	std::vector<VkCommandBuffer> m_swapChainColorToPresentCmdBufs;
 	std::vector<VkCommandBuffer> m_toneMappingCmdBufs;
 	std::vector<VkCommandBuffer> m_fallbackCopyCmdBufs;
+    std::vector<VkCommandBuffer> m_secondaryWindowCmdBufs;
 	VkCommandBuffer m_utilCmdBuf = VK_NULL_HANDLE;
 	VkShaderModule m_vs = VK_NULL_HANDLE;
 	VkShaderModule m_fs = VK_NULL_HANDLE;
