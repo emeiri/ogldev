@@ -205,5 +205,5 @@ private:
     Ball m_ball;
     Paddle m_paddleL;
     Paddle m_paddleR;
-    glm::vec2 m_halfWindowSize;
+    glm::vec2 m_halfWindowSize = { 0.0f, 0.0f };
 };
