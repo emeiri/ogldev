@@ -59,6 +59,14 @@ GLFWwindow* glfw_vulkan_init(int Width, int Height, const char* pTitle)
 	glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
 	glfwWindowHint(GLFW_RESIZABLE, 0);
 
+    GLFWwindow* pWindow = glfw_vulkan_create_window(Width, Height, pTitle);
+
+    return pWindow;
+}
+
+
+GLFWwindow* glfw_vulkan_create_window(int Width, int Height, const char* pTitle)
+{
 	GLFWwindow* pWindow = glfwCreateWindow(Width, Height, pTitle, NULL, NULL);
 
 	if (!pWindow) {

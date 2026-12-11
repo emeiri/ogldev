@@ -43,4 +43,9 @@ GLFWwindow* glfw_vulkan_init(int Width, int Height, const char* pTitle);
 // Step #2: initialize the GLFW callback mechanism
 void glfw_vulkan_set_callbacks(GLFWwindow* pWindow, GLFWCallbacks* pCallbacks);
 
+// for a single window app it's enough to call glfw_vulkan_init() and glfw_vulkan_set_callbacks() once, 
+// but if you have multiple windows, you can call glfw_vulkan_create_window() to create additional windows
+// (in addition to glfw_vulkan_init() which creates the first window).
+GLFWwindow* glfw_vulkan_create_window(int Width, int Height, const char* pTitle);
+
 }
