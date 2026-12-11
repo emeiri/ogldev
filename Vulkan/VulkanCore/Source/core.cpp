@@ -77,6 +77,22 @@ static VKAPI_ATTR VkBool32 VKAPI_CALL DebugCallback(
 }
 
 
+void VulkanWindow::Destroy(VkDevice Device)
+{
+	m_queue.Destroy();
+
+	for (int i = 0; i < m_swapChainImages.size(); i++) {
+		m_swapChainImages[i].Destroy(Device);
+	}
+
+	for (int i = 0; i < m_depthImages.size(); i++) {
+		m_depthImages[i].Destroy(Device);
+	}
+
+	vkDestroySwapchainKHR(Device, m_swapChain, NULL);
+}
+
+
 VulkanCore::VulkanCore()
 {
 }
@@ -91,19 +107,7 @@ VulkanCore::~VulkanCore()
 
 	vkDestroyCommandPool(m_device, m_cmdBufPool, NULL);
 
-	m_queue.Destroy();
-
-	for (int i = 0; i < m_swapChainImages.size(); i++) {
-		m_swapChainImages[i].Destroy(m_device);
-	}
-
-	if (m_depthEnabled) {
-		for (int i = 0; i < m_depthImages.size(); i++) {
-			m_depthImages[i].Destroy(m_device);
-		}
-	}
-
-	vkDestroySwapchainKHR(m_device, m_swapChain, NULL);
+    m_mainWindow.Destroy(m_device);
 
 	vkDestroyDevice(m_device, NULL);
 
@@ -114,7 +118,7 @@ VulkanCore::~VulkanCore()
 		exit(1);
 	}
 
-	vkDestroySurface(m_instance, m_surface, NULL);
+	vkDestroySurface(m_instance, m_mainWindow.m_surface, NULL);
 
 	printf("GLFW window surface destroyed\n");
 
@@ -135,22 +139,24 @@ VulkanCore::~VulkanCore()
 
 void VulkanCore::Init(const char* pAppName, GLFWwindow* pWindow, InitFlags Flags)
 {
-	m_pWindow = pWindow;
+	m_mainWindow.m_pWindow = pWindow;
 	
 	m_depthEnabled = (Flags & OGLDEV_VK_INIT_DEPTH_ENABLED) != 0;
 	bool WithCompute = (Flags & OGLDEV_VK_INIT_COMPUTE_ENABLED) != 0;
 	
 	if (pWindow) { // The first few tutorials pass NULL here so we skip this part
-		GetFramebufferSize(m_windowWidth, m_windowHeight);
+		GetFramebufferSize(m_mainWindow.m_windowWidth, m_mainWindow.m_windowHeight);
 	}
 	CreateInstance(pAppName);
 	CreateDebugCallback();
+
 	if (!pWindow) {
 		printf("You are probably in one of the initial tutorials so we can end the Init function here.\n");
 		return;
 	}
-	CreateSurface();
-	m_physDevices.Init(m_instance, m_surface);
+
+	CreateSurface(m_mainWindow);
+	m_physDevices.Init(m_instance, m_mainWindow.m_surface);
 
 	VkQueueFlags QueueFlags = VK_QUEUE_GRAPHICS_BIT;
 	if (WithCompute) {
@@ -159,13 +165,14 @@ void VulkanCore::Init(const char* pAppName, GLFWwindow* pWindow, InitFlags Flags
 	m_queueFamily = m_physDevices.SelectDevice(QueueFlags, true);
 	
 	CreateDevice();
+    QuerySurfaceProps(m_mainWindow);
     bool DisableSRGB = (Flags & OGLDEV_VK_INIT_DISABLE_SWAPCHAIN_SRGB) != 0;
-	CreateSwapChain(DisableSRGB);
+	CreateSwapChain(m_mainWindow, DisableSRGB);
 	CreateCommandBufferPool();
-	m_queue.Init(m_device, m_swapChain, m_queueFamily, 0);
+	m_mainWindow.m_queue.Init(m_device, m_mainWindow.m_swapChain, m_queueFamily, 0);
 	CreateCommandBuffers(1, &m_copyCmdBuf);
 	if (m_depthEnabled) {
-		CreateDepthResources();
+		CreateDepthResources(m_mainWindow);
 	}
 
 	if (Regress::Active()) {
@@ -181,29 +188,7 @@ void VulkanCore::Init(const char* pAppName, GLFWwindow* pWindow, InitFlags Flags
 }
 
 
-const VkImage& VulkanCore::GetImage(int Index) const
-{
-	if (Index >= m_swapChainImages.size()) {
-		OGLDEV_ERROR("Invalid image index %d\n", Index);
-		exit(1);
-	}
-
-	return m_swapChainImages[Index].m_image;
-}
-
-
-const VkImageView& VulkanCore::GetImageView(int Index) const
-{
-	if (Index >= m_swapChainImages.size()) {
-		OGLDEV_ERROR("Invalid image view index %d\n", Index);
-		exit(1);
-	}
-
-	return m_swapChainImages[Index].m_view;
-}
-
-
-VulkanBaseImage& VulkanCore::GetSwapChainImage(int Index)
+VulkanBaseImage& VulkanWindow::GetSwapChainImage(int Index)
 {
 	if (Index >= m_swapChainImages.size()) {
 		OGLDEV_ERROR("Invalid image index %d\n", Index);
@@ -214,7 +199,18 @@ VulkanBaseImage& VulkanCore::GetSwapChainImage(int Index)
 }
 
 
-const VkImageView& VulkanCore::GetDepthView(int Index) const
+const VkImageView& VulkanWindow::GetImageView(int Index) const
+{
+	if (Index >= m_swapChainImages.size()) {
+		OGLDEV_ERROR("Invalid image view index %d\n", Index);
+		exit(1);
+	}
+
+	return m_swapChainImages[Index].m_view;
+}
+
+
+const VkImageView& VulkanWindow::GetDepthView(int Index) const
 {
 	if (Index >= m_depthImages.size()) {
 		OGLDEV_ERROR("Invalid depth view index %d\n", Index);
@@ -335,9 +331,9 @@ void VulkanCore::CreateDebugCallback()
 }
 
 
-void VulkanCore::CreateSurface()
+void VulkanCore::CreateSurface(VulkanWindow& Window)
 {
-	VkResult res = glfwCreateWindowSurface(m_instance, m_pWindow, NULL, &m_surface);
+	VkResult res = glfwCreateWindowSurface(m_instance, Window.GetWindow(), NULL, &Window.m_surface);
 	CHECK_VK_RESULT(res, "glfwCreateWindowSurface");
 
 	printf("GLFW window surface created\n");
@@ -501,13 +497,13 @@ static VkSurfaceFormatKHR ChooseSurfaceFormatAndColorSpace(const std::vector<VkS
 }
 
 
-void VulkanCore::CreateSwapChain(bool DisableSRGB)
+void VulkanCore::CreateSwapChain(VulkanWindow& Window, bool DisableSRGB)
 {
-	const VkSurfaceCapabilitiesKHR& SurfaceCaps = m_physDevices.Selected().m_surfaceCaps;
+	const VkSurfaceCapabilitiesKHR& SurfaceCaps = Window.m_surfaceCaps;
 
 	u32 NumImages = ChooseNumImages(SurfaceCaps);
 
-	const std::vector<VkPresentModeKHR>& PresentModes = m_physDevices.Selected().m_presentModes;
+	const std::vector<VkPresentModeKHR>& PresentModes = Window.m_presentModes;
 	VkPresentModeKHR PresentMode = ChoosePresentMode(PresentModes);
     VkImageUsageFlags ImageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | 
 					  			   VK_IMAGE_USAGE_TRANSFER_SRC_BIT | 
@@ -515,21 +511,21 @@ void VulkanCore::CreateSwapChain(bool DisableSRGB)
     // Temporary workaround to allow a compute shader to render directly into the swapchain image. 
 	// This is not a good idea in general, but it works for this tutorial.
     if (DisableSRGB) {
-        m_swapChainSurfaceFormat.format = VK_FORMAT_B8G8R8A8_UNORM;
-        m_swapChainSurfaceFormat.colorSpace = VK_COLOR_SPACE_SRGB_NONLINEAR_KHR;
+        Window.m_surfaceFormat.format = VK_FORMAT_B8G8R8A8_UNORM;
+        Window.m_surfaceFormat.colorSpace = VK_COLOR_SPACE_SRGB_NONLINEAR_KHR;
         ImageUsage |= VK_IMAGE_USAGE_STORAGE_BIT; // for the compute shader to write directly into the swapchain image
     } else {
-        m_swapChainSurfaceFormat = ChooseSurfaceFormatAndColorSpace(m_physDevices.Selected().m_surfaceFormats);
+        Window.m_surfaceFormat = ChooseSurfaceFormatAndColorSpace(Window.m_surfaceFormats);
     }
 
 	VkSwapchainCreateInfoKHR SwapChainCreateInfo = {
 		.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR,
 		.pNext = NULL,
 		.flags = 0,
-		.surface = m_surface,
+		.surface = Window.m_surface,
 		.minImageCount = NumImages,
-		.imageFormat = m_swapChainSurfaceFormat.format,
-		.imageColorSpace = m_swapChainSurfaceFormat.colorSpace,
+		.imageFormat = Window.m_surfaceFormat.format,
+		.imageColorSpace = Window.m_surfaceFormat.colorSpace,
 		.imageExtent = SurfaceCaps.currentExtent,
 		.imageArrayLayers = 1,
 		.imageUsage = ImageUsage,
@@ -542,31 +538,31 @@ void VulkanCore::CreateSwapChain(bool DisableSRGB)
 		.clipped = VK_TRUE
 	};
 
-	VkResult res = vkCreateSwapchainKHR(m_device, &SwapChainCreateInfo, NULL, &m_swapChain);
+	VkResult res = vkCreateSwapchainKHR(m_device, &SwapChainCreateInfo, NULL, &Window.m_swapChain);
 	CHECK_VK_RESULT(res, "vkCreateSwapchainKHR\n");
 
 	printf("Swap chain created\n");
 
 	uint NumSwapChainImages = 0;
-	res = vkGetSwapchainImagesKHR(m_device, m_swapChain, &NumSwapChainImages, NULL);
+	res = vkGetSwapchainImagesKHR(m_device, Window.m_swapChain, &NumSwapChainImages, NULL);
 	CHECK_VK_RESULT(res, "vkGetSwapchainImagesKHR\n");
 	assert(NumImages <= NumSwapChainImages);
 	
 	printf("Requested %d images, created %d images\n", NumImages, NumSwapChainImages);
 
-	m_swapChainImages.resize(NumSwapChainImages);
+	Window.m_swapChainImages.resize(NumSwapChainImages);
 
     std::vector<VkImage> Images(NumSwapChainImages);
-	res = vkGetSwapchainImagesKHR(m_device, m_swapChain, &NumSwapChainImages, Images.data());
+	res = vkGetSwapchainImagesKHR(m_device, Window.m_swapChain, &NumSwapChainImages, Images.data());
 	CHECK_VK_RESULT(res, "vkGetSwapchainImagesKHR\n");
 
 	u32 MipLevels = 1;
 
 	for (u32 i = 0; i < NumSwapChainImages; i++) {
-        m_swapChainImages[i].m_image = Images[i];
-		m_swapChainImages[i].m_view = CreateImageView(m_device, Images[i], m_swapChainSurfaceFormat.format, 
+        Window.m_swapChainImages[i].m_image = Images[i];
+		Window.m_swapChainImages[i].m_view = CreateImageView(m_device, Images[i], Window.GetSwapChainFormat(), 
 													  VK_IMAGE_ASPECT_COLOR_BIT, false, MipLevels);
-        m_swapChainImages[i].InitVulkanBaseImage(VK_IMAGE_LAYOUT_UNDEFINED, m_swapChainSurfaceFormat.format, true);
+        Window.m_swapChainImages[i].InitVulkanBaseImage(VK_IMAGE_LAYOUT_UNDEFINED, Window.GetSwapChainFormat(), true);
 	}
 }
 
@@ -606,7 +602,7 @@ void VulkanCore::CreateCommandBuffers(u32 count, VkCommandBuffer* cmdBufs)
 
 void VulkanCore::FreeCommandBuffers(u32 Count, const VkCommandBuffer* pCmdBufs)
 {
-	m_queue.WaitIdle();
+	m_mainWindow.GetQueue()->WaitIdle();
 	vkFreeCommandBuffers(m_device, m_cmdBufPool, Count, pCmdBufs);
 }
 
@@ -615,7 +611,7 @@ VkRenderPass VulkanCore::CreateSimpleRenderPass()
 {
 	VkAttachmentDescription ColorAttachment = {
 		.flags = 0,
-		.format = m_swapChainSurfaceFormat.format,
+		.format = m_mainWindow.GetSwapChainFormat(),
 		.samples = VK_SAMPLE_COUNT_1_BIT,
 		.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
 		.storeOp = VK_ATTACHMENT_STORE_OP_STORE,
@@ -695,13 +691,13 @@ VkRenderPass VulkanCore::CreateSimpleRenderPass()
 std::vector<VkFramebuffer> VulkanCore::CreateFramebuffers(VkRenderPass RenderPass) const
 {
 	std::vector<VkFramebuffer> FrameBuffers;
-	FrameBuffers.resize(m_swapChainImages.size());
+	FrameBuffers.resize(m_mainWindow.GetNumImages());
 
-	for (uint i = 0; i < m_swapChainImages.size(); i++) {
+	for (int i = 0; i < m_mainWindow.GetNumImages(); i++) {
 		std::vector<VkImageView> Attachments;
-		Attachments.push_back(m_swapChainImages[i].m_view);
+		Attachments.push_back(m_mainWindow.GetImageView(i));
 		if (m_depthEnabled) {
-			Attachments.push_back(m_depthImages[i].m_view);
+			Attachments.push_back(m_mainWindow.GetDepthView(i));
 		}
 
 		VkFramebufferCreateInfo fbCreateInfo = {
@@ -709,8 +705,8 @@ std::vector<VkFramebuffer> VulkanCore::CreateFramebuffers(VkRenderPass RenderPas
 			.renderPass = RenderPass,
 			.attachmentCount = (u32)Attachments.size(),
 			.pAttachments = Attachments.data(),
-			.width = (u32)m_windowWidth,
-			.height = (u32)m_windowHeight,
+			.width = (u32)m_mainWindow.m_windowWidth,
+			.height = (u32)m_mainWindow.m_windowHeight,
 			.layers = 1
 		};
 
@@ -1497,7 +1493,7 @@ void BufferAndMemory::Destroy(VkDevice Device)
 
 void VulkanCore::GetFramebufferSize(int& Width, int& Height) const
 {
-	glfwGetWindowSize(m_pWindow, &Width, &Height);
+	glfwGetWindowSize(m_mainWindow.GetWindow(), &Width, &Height);
 }
 
 
@@ -1610,7 +1606,7 @@ std::vector<BufferAndMemory> VulkanCore::CreateUniformBuffers(size_t Size, size_
 
 	std::vector<BufferAndMemory> UniformBuffers;
 
-	UniformBuffers.resize(m_swapChainImages.size());
+	UniformBuffers.resize(m_mainWindow.GetNumImages());
 
 	for (int i = 0; i < UniformBuffers.size(); i++) {
 		UniformBuffers[i] = CreateUniformBuffer(Size);
@@ -1624,17 +1620,17 @@ void VulkanCore::SubmitCopyCommand()
 {
 	vkEndCommandBuffer(m_copyCmdBuf);
 
-	m_queue.SubmitSync(m_copyCmdBuf);
+	m_mainWindow.GetQueue()->SubmitSync(m_copyCmdBuf);
 
-	m_queue.WaitIdle();
+	m_mainWindow.GetQueue()->WaitIdle();
 }
 
 
-void VulkanCore::CreateDepthResources()
+void VulkanCore::CreateDepthResources(VulkanWindow& Window)
 {
-	int NumSwapChainImages = (int)m_swapChainImages.size();
+	int NumSwapChainImages = (int)Window.GetNumImages();
 
-	m_depthImages.resize(NumSwapChainImages);
+	Window.m_depthImages.resize(NumSwapChainImages);
 
     VkFormat DepthFormat = m_physDevices.Selected().m_depthFormat;
 	VkImageUsageFlagBits Usage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
@@ -1642,16 +1638,16 @@ void VulkanCore::CreateDepthResources()
 	u32 MipLevels = 1;
 	VkImageLayout OldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
 	VkImageLayout NewLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
-	VkExtent2D SwapChainExtent = GetSwapChainExtent();
+    VkExtent2D SwapChainExtent = Window.GetSwapChainExtent();
 
 	for (int i = 0; i < NumSwapChainImages; i++) {
-		CreateImage(m_depthImages[i], SwapChainExtent.width, SwapChainExtent.height, DepthFormat, 
+		CreateImage(Window.m_depthImages[i], SwapChainExtent.width, SwapChainExtent.height, DepthFormat,
 					Usage, PropertyFlags, false, MipLevels);
 
-		TransitionImageLayout(m_depthImages[i].m_image, DepthFormat, OldLayout, NewLayout, 1, MipLevels);
+		TransitionImageLayout(Window.m_depthImages[i].m_image, DepthFormat, OldLayout, NewLayout, 1, MipLevels);
 
-		m_depthImages[i].m_view = CreateImageView(m_device, m_depthImages[i].m_image, 
-												  DepthFormat, VK_IMAGE_ASPECT_DEPTH_BIT, false, MipLevels);
+		Window.m_depthImages[i].m_view = CreateImageView(m_device, Window.m_depthImages[i].m_image, 
+												         DepthFormat, VK_IMAGE_ASPECT_DEPTH_BIT, false, MipLevels);
 	}
 }
 
@@ -1665,8 +1661,8 @@ const VkPhysicalDeviceLimits& VulkanCore::GetPhysicalDeviceLimits() const
 void VulkanCore::BeginDynamicRenderingSwapChain(VkCommandBuffer CmdBuf, int ImageIndex,
 												VkClearValue* pClearColor, VkClearValue* pDepthValue)
 {
-    VkImageView ColorView = m_swapChainImages[ImageIndex].m_view;
-	VkImageView DepthView = m_depthEnabled ? m_depthImages[ImageIndex].m_view : VK_NULL_HANDLE;
+    VkImageView ColorView = m_mainWindow.GetImageView(ImageIndex);
+	VkImageView DepthView = m_depthEnabled ? m_mainWindow.GetDepthView(ImageIndex) : VK_NULL_HANDLE;
     BeginDynamicRendering(CmdBuf, ColorView, pClearColor, DepthView, pDepthValue);
 }
 
@@ -1733,12 +1729,12 @@ void VulkanCore::BeginDynamicRendering(VkCommandBuffer CmdBuf, VkImageView Image
 bool VulkanCore::CaptureSwapChainImage(u32 ImageIndex, const char* pPath)
 {
 	// The frame has been submitted but not presented, so let it finish
-	m_queue.WaitIdle();
+	m_mainWindow.GetQueue()->WaitIdle();
 
-	u32 Width = (u32)m_windowWidth;
-	u32 Height = (u32)m_windowHeight;
+	u32 Width = (u32)m_mainWindow.m_windowWidth;
+	u32 Height = (u32)m_mainWindow.m_windowHeight;
 	VkDeviceSize Size = (VkDeviceSize)Width * Height * 4;
-	VkImage Image = m_swapChainImages[ImageIndex].m_image;
+    VkImage Image = m_mainWindow.m_swapChainImages[ImageIndex].m_image;
 
 	BufferAndMemory Buf = CreateBuffer(Size, VK_BUFFER_USAGE_TRANSFER_DST_BIT,
 									   VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
@@ -1803,7 +1799,7 @@ bool VulkanCore::CaptureSwapChainImage(u32 ImageIndex, const char* pPath)
 	vkUnmapMemory(m_device, Buf.m_mem);
 	Buf.Destroy(m_device);
 
-	VkFormat Format = m_swapChainSurfaceFormat.format;
+	VkFormat Format = m_mainWindow.GetSwapChainFormat();
 	bool IsBGRA = (Format == VK_FORMAT_B8G8R8A8_UNORM) || (Format == VK_FORMAT_B8G8R8A8_SRGB);
 
 	for (size_t i = 0; i < Pixels.size(); i += 4) {
@@ -1824,8 +1820,49 @@ bool VulkanCore::CaptureSwapChainImage(u32 ImageIndex, const char* pPath)
 
 VkExtent2D VulkanCore::GetSwapChainExtent() const
 {
-    VkExtent2D Extent = m_physDevices.Selected().m_surfaceCaps.currentExtent;
+    VkExtent2D Extent = m_mainWindow.GetSwapChainExtent();
     return Extent;
+}
+
+
+void VulkanCore::QuerySurfaceProps(VulkanWindow& Window)
+{
+	VkPhysicalDevice PhysDev = m_physDevices.Selected().m_physDevice;
+
+	VkResult res = vkGetPhysicalDeviceSurfaceCapabilitiesKHR(PhysDev, Window.m_surface, &Window.m_surfaceCaps);
+    CHECK_VK_RESULT(res, "vkGetPhysicalDeviceSurfaceCapabilitiesKHR error\n");
+
+	uint NumFormats = 0;
+	res = vkGetPhysicalDeviceSurfaceFormatsKHR(PhysDev, Window.m_surface, &NumFormats, NULL);
+	CHECK_VK_RESULT(res, "vkGetPhysicalDeviceSurfaceFormatsKHR error\n");
+
+	if (NumFormats > 0) {
+		Window.m_surfaceFormats.resize(NumFormats);
+
+		res = vkGetPhysicalDeviceSurfaceFormatsKHR(PhysDev, Window.m_surface, &NumFormats, Window.m_surfaceFormats.data());
+		CHECK_VK_RESULT(res, "vkGetPhysicalDeviceSurfaceFormatsKHR (2) error\n");
+
+		for (uint j = 0; j < NumFormats; j++) {
+			const VkSurfaceFormatKHR& SurfaceFormat = Window.m_surfaceFormats[j];
+			printf("    Format %d color space %d\n", SurfaceFormat.format, SurfaceFormat.colorSpace);
+		}
+	} else {
+		printf("Warning! no formats are supported\n");
+	}
+
+	u32 NumPresentModes = 0;
+
+	res = vkGetPhysicalDeviceSurfacePresentModesKHR(PhysDev, Window.m_surface, &NumPresentModes, NULL);
+	CHECK_VK_RESULT(res, "vkGetPhysicalDeviceSurfacePresentModesKHR (1) error\n");
+
+	assert(NumPresentModes != 0);
+
+	Window.m_presentModes.resize(NumPresentModes);
+
+	res = vkGetPhysicalDeviceSurfacePresentModesKHR(PhysDev, Window.m_surface, &NumPresentModes, Window.m_presentModes.data());
+	CHECK_VK_RESULT(res, "vkGetPhysicalDeviceSurfacePresentModesKHR (2) error\n");
+
+	printf("Number of presentation modes %d\n", NumPresentModes);
 }
 
 

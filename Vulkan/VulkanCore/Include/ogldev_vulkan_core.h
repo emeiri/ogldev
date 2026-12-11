@@ -54,6 +54,45 @@ public:
 };
 
 
+class VulkanWindow {
+public:
+
+	void Destroy(VkDevice Device);
+
+	int GetNumImages() const { return (int)m_swapChainImages.size(); }
+
+    const VkFormat& GetSwapChainFormat() const { return m_surfaceFormat.format; }
+//private:
+	VulkanBaseImage& GetSwapChainImage(int Index);
+
+	const std::vector<VulkanBaseImage>& GetSwapChainImages() const { return m_swapChainImages; }
+
+	const VkImageView& GetImageView(int Index) const;
+
+	const VkImageView& GetDepthView(int Index) const;
+
+	VulkanQueue* GetQueue() { return &m_queue; }
+
+	GLFWwindow* GetWindow() const { return m_pWindow; }
+
+    VkExtent2D GetSwapChainExtent() const { return m_surfaceCaps.currentExtent; }
+
+	GLFWwindow* m_pWindow = NULL;
+	VkSurfaceKHR m_surface = VK_NULL_HANDLE;
+    VkSurfaceCapabilitiesKHR m_surfaceCaps = {};
+    std::vector<VkSurfaceFormatKHR> m_surfaceFormats;
+    std::vector<VkPresentModeKHR> m_presentModes;
+    VkSurfaceFormatKHR m_surfaceFormat = {};
+    VkSwapchainKHR m_swapChain = VK_NULL_HANDLE;
+	std::vector<VulkanBaseImage> m_swapChainImages;
+	std::vector<VulkanTexture> m_depthImages;
+	VulkanQueue m_queue;
+	int m_windowWidth = 0;
+	int m_windowHeight = 0;
+
+};
+
+
 class VulkanCore {
 
 public:
@@ -74,19 +113,19 @@ public:
 
 	const PhysicalDevice& GetPhysicalDevice() { return m_physDevices.Selected(); }
 
-	int GetNumImages() const { return (int)m_swapChainImages.size(); }
+    int GetNumImages() const { return m_mainWindow.GetNumImages(); }
 
-	const VkImage& GetImage(int Index) const;
+	const VkImage& GetImage(int Index) { return m_mainWindow.GetSwapChainImage(Index).m_image; }
 
-    VulkanBaseImage& GetSwapChainImage(int Index);
+    VulkanBaseImage& GetSwapChainImage(int Index) { return m_mainWindow.GetSwapChainImage(Index); }
 
-    const std::vector<VulkanBaseImage>& GetSwapChainImages() const { return m_swapChainImages; }
+    const std::vector<VulkanBaseImage>& GetSwapChainImages() const { return m_mainWindow.GetSwapChainImages(); }
 
-	const VkImageView& GetImageView(int Index) const;
+	const VkImageView& GetImageView(int Index) const { return m_mainWindow.GetImageView(Index); }
 
-	const VkImageView& GetDepthView(int Index) const;
+	const VkImageView& GetDepthView(int Index) const { return m_mainWindow.GetDepthView(Index); }
 
-	VulkanQueue* GetQueue() { return &m_queue; }
+	VulkanQueue* GetQueue() { return m_mainWindow.GetQueue(); }
 
 	u32 GetQueueFamily() const { return m_queueFamily; }
 
@@ -122,13 +161,13 @@ public:
     void BeginDynamicRendering(VkCommandBuffer CmdBuf, VkImageView ImageView, VkClearValue* pClearColor, 
 							   VkImageView DepthView, VkClearValue* pDepthValue, const VkExtent2D* pRenderExtent = NULL);
 
-	VkFormat GetSwapChainFormat() const { return m_swapChainSurfaceFormat.format; }
+	VkFormat GetSwapChainFormat() const { return m_mainWindow.GetSwapChainFormat(); }
 
 	VkFormat GetDepthFormat() const { return m_physDevices.Selected().m_depthFormat; }
 
 	const VkPhysicalDeviceLimits& GetPhysicalDeviceLimits() const;
 
-	GLFWwindow* GetWindow() const { return m_pWindow; }
+	GLFWwindow* GetWindow() const { return m_mainWindow.GetWindow(); }
 
 	VkInstance GetInstance() const { return m_instance; }
 
@@ -152,12 +191,12 @@ private:
 	void UpdateInstanceVersion();
 	void CreateInstance(const char* pAppName);
 	void CreateDebugCallback();
-	void CreateSurface();
+	void CreateSurface(VulkanWindow& Window);
 	void CreateDevice();
-	void CreateSwapChain(bool DisableSRGB);
+	void CreateSwapChain(VulkanWindow& Window, bool DisableSRGB);
 	void CreateCommandBufferPool();	
 	BufferAndMemory CreateUniformBuffer(size_t Size);
-	void CreateDepthResources();
+	void CreateDepthResources(VulkanWindow& Window);
 	BufferAndMemory CreateBufferInternal(VkBufferUsageFlags Usage, const void* pVertices, size_t Size, bool EnableMapping);
 
 	u32 GetMemoryTypeIndex(u32 memTypeBits, VkMemoryPropertyFlags memPropFlags, bool bExactMatch = false);
@@ -192,22 +231,16 @@ private:
 
     u32 CalcNumMipLevels(VkFormat TexFormat, u32 ImageWidth, u32 ImageHeight) const;
 
+	void QuerySurfaceProps(VulkanWindow& Window);
+
 	VkInstance m_instance = VK_NULL_HANDLE;
 	VkDebugUtilsMessengerEXT m_debugMessenger = VK_NULL_HANDLE;
-	GLFWwindow* m_pWindow = NULL;
-	VkSurfaceKHR m_surface = VK_NULL_HANDLE;
+    VulkanWindow m_mainWindow = {};
 	VulkanPhysicalDevices m_physDevices;
 	u32 m_queueFamily = 0;
 	VkDevice m_device = VK_NULL_HANDLE;
-	VkSurfaceFormatKHR m_swapChainSurfaceFormat = {};
-	VkSwapchainKHR m_swapChain = VK_NULL_HANDLE;
-    std::vector<VulkanBaseImage> m_swapChainImages;
-	std::vector<VulkanTexture> m_depthImages;
 	VkCommandPool m_cmdBufPool = VK_NULL_HANDLE;
-	VulkanQueue m_queue;
 	VkCommandBuffer m_copyCmdBuf = VK_NULL_HANDLE;
-	int m_windowWidth = 0;
-	int m_windowHeight = 0;
 	bool m_depthEnabled = false;
 	struct {
 		int Major = 0;
