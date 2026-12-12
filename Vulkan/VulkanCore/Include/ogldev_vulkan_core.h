@@ -131,7 +131,11 @@ public:
 
 	void CreateCommandBuffers(u32 Count, VkCommandBuffer* pCmdBufs);
 
+    void FreeCommandBuffer(VkCommandBuffer CmdBuf);
+
 	void FreeCommandBuffers(u32 Count, const VkCommandBuffer* pCmdBufs);
+
+    void FreeCommandBuffers(std::vector<VkCommandBuffer>& CmdBufs);
 
 	BufferAndMemory CreateVertexBuffer(const void* pVertices, size_t Size);
 
@@ -161,6 +165,7 @@ public:
     void BeginDynamicRendering(VkCommandBuffer CmdBuf, VkImageView ImageView, VkClearValue* pClearColor, 
 							   VkImageView DepthView, VkClearValue* pDepthValue, const VkExtent2D* pRenderExtent = NULL);
 
+    VulkanWindow* GetMainWindow() { return &m_mainWindow; }
 	VulkanWindow* AddWindow(GLFWwindow* pWindow);
 
 	VkFormat GetSwapChainFormat() const { return m_mainWindow.GetSwapChainFormat(); }

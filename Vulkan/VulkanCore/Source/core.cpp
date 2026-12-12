@@ -606,10 +606,23 @@ void VulkanCore::CreateCommandBuffers(u32 count, VkCommandBuffer* cmdBufs)
 }
 
 
+void VulkanCore::FreeCommandBuffer(VkCommandBuffer cmdBuf)
+{
+    m_mainWindow.GetQueue()->WaitIdle();
+    vkFreeCommandBuffers(m_device, m_cmdBufPool, 1, &cmdBuf);
+}
+
 void VulkanCore::FreeCommandBuffers(u32 Count, const VkCommandBuffer* pCmdBufs)
 {
 	m_mainWindow.GetQueue()->WaitIdle();
 	vkFreeCommandBuffers(m_device, m_cmdBufPool, Count, pCmdBufs);
+}
+
+
+void VulkanCore::FreeCommandBuffers(std::vector<VkCommandBuffer>& CmdBufs)
+{
+    m_mainWindow.GetQueue()->WaitIdle();
+    vkFreeCommandBuffers(m_device, m_cmdBufPool, (u32)CmdBufs.size(), CmdBufs.data());
 }
 
 
