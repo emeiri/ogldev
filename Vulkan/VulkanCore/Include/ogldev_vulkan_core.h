@@ -75,7 +75,7 @@ public:
 
 	GLFWwindow* GetWindow() const { return m_pWindow; }
 
-    VkExtent2D GetSwapChainExtent() const { return m_surfaceCaps.currentExtent; }
+    const VkExtent2D& GetSwapChainExtent() const { return m_surfaceCaps.currentExtent; }
 
 	GLFWwindow* m_pWindow = NULL;
 	VkSurfaceKHR m_surface = VK_NULL_HANDLE;

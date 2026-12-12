@@ -37,10 +37,54 @@ namespace OgldevVK {
 
 #define BIG_TEXTURE_ARRAY_BINDING 0
 
-#define NAME_OF_THE_GAME "Pong"
-
-
 VkFormat OffscreenColorFormat = VK_FORMAT_R16G16B16A16_SFLOAT;
+
+
+void WindowContext::Destroy(VulkanCore& vkCore)
+{
+	for (MeshCmdBufs& v : m_lightPassCmdBufs) {
+		vkCore.FreeCommandBuffers((u32)v.m_cbs.size(), v.m_cbs.data());
+	}
+
+	for (MeshCmdBufs& v : m_pbrLightPassCmdBufs) {
+		vkCore.FreeCommandBuffers((u32)v.m_cbs.size(), v.m_cbs.data());
+	}
+
+	for (std::vector<VkCommandBuffer>& v : m_shadowPassCmdBufs) {
+		vkCore.FreeCommandBuffers((u32)v.size(), v.data());
+	}
+
+    if (m_swapChainColorToPresentCmdBufs.size() > 0) {
+		vkCore.FreeCommandBuffers(m_swapChainColorToPresentCmdBufs);
+    }
+	
+    if (m_toneMappingCmdBufs.size() > 0) {
+        vkCore.FreeCommandBuffers(m_toneMappingCmdBufs);
+    }
+
+    if (m_fallbackCopyCmdBufs.size() > 0) {
+        vkCore.FreeCommandBuffers(m_fallbackCopyCmdBufs);
+    }
+
+	m_skybox.Destroy();
+
+	m_modelContext.Destroy(vkCore.GetDevice());
+
+	for (int i = 0; i < (int)m_offscreenImages.size(); i++) {
+		m_offscreenImages[i].Destroy(vkCore.GetDevice());
+	}
+
+	for (int Image = 0; Image < (int)m_shadowMaps.size(); Image++) {
+		for (int Light = 0; Light < (int)m_shadowMaps[Image].size(); Light++) {
+			m_shadowMaps[Image][Light].Destroy(vkCore.GetDevice());
+		}
+	}
+
+	for (BufferAndMemory& ub : m_uniformBuffersLightTransforms) {
+		ub.Destroy(vkCore.GetDevice());
+	}
+}
+
 
 PreBakedRenderer::PreBakedRenderer(int WindowWidth, int WindowHeight,
 	                               const std::string& AppName, GameCallbacks* pGameCallbacks)
@@ -79,54 +123,29 @@ PreBakedRenderer::~PreBakedRenderer()
 
 	m_imGUIRenderer.Destroy();
 
-	for (MeshCmdBufs& v : m_lightPassCmdBufs) {
-		m_vkCore.FreeCommandBuffers((u32)v.m_cbs.size(), v.m_cbs.data());
-	}
-
-	for (MeshCmdBufs& v : m_pbrLightPassCmdBufs) {
-		m_vkCore.FreeCommandBuffers((u32)v.m_cbs.size(), v.m_cbs.data());
-	}
-
-	m_skybox.Destroy();
-
-	for (std::vector<VkCommandBuffer>& v : m_shadowPassCmdBufs) {
-		m_vkCore.FreeCommandBuffers((u32)v.size(), v.data());
-	}
-
-    for (VkCommandBuffer& cb : m_swapChainColorToPresentCmdBufs) {
-        m_vkCore.FreeCommandBuffers(1, &cb);
+    m_mainWindowContext.Destroy(m_vkCore);
+    if (m_pVulkanWindow2) {
+        m_secondaryWindowContext.Destroy(m_vkCore);
     }
 
-	m_modelContext.Destroy(m_device);
+    delete m_pModel;
 
 	vkDestroyShaderModule(m_device, m_vs, NULL);
 	vkDestroyShaderModule(m_device, m_fs, NULL);
 	vkDestroyShaderModule(m_device, m_pbrFs, NULL);
 
-	for (OgldevVK::LightingProgram& p : m_pipelines) {
+	for (LightingProgram& p : m_pipelines) {
 		p.Destroy();
 	}
 
-	for (OgldevVK::LightingProgram& p : m_pbrPipelines) {
+	for (LightingProgram& p : m_pbrPipelines) {
 		p.Destroy();
 	}
+
+	m_vkCore.FreeCommandBuffer(m_utilCmdBuf);
 
 	m_shadowProgram.Destroy();
     m_toneMappingPipeline.Destroy();    
-
-	for (int i = 0; i < (int)m_offscreenImages.size(); i++) {
-		m_offscreenImages[i].Destroy(m_device);
-	}
-
-	for (int Image = 0; Image < (int)m_shadowMaps.size(); Image++) {
-		for (int Light = 0; Light < (int)m_shadowMaps[Image].size(); Light++) {
-			m_shadowMaps[Image][Light].Destroy(m_device);
-		}
-	}
-
-	for (OgldevVK::BufferAndMemory& ub : m_uniformBuffersLightTransforms) {
-		ub.Destroy(m_device);
-	}
 
 	m_bigTextureArray.Destroy();
 
@@ -143,14 +162,15 @@ PreBakedRenderer::~PreBakedRenderer()
 
 void PreBakedRenderer::Init(const std::string& AssetPath)
 {
-	m_pWindow = OgldevVK::glfw_vulkan_init(m_windowSize[0].m_width, m_windowSize[0].m_height, m_appName.c_str());
+	m_pWindow = glfw_vulkan_init(m_windowSize[0].m_width, m_windowSize[0].m_height, m_appName.c_str());
 
 	if (m_windowSize[1].m_width > 0 && m_windowSize[1].m_height > 0) {
         std::string Title2 = m_appName + " (2)";
-		m_pWindow2 = OgldevVK::glfw_vulkan_create_window(m_windowSize[1].m_width, m_windowSize[1].m_height, Title2.c_str());
+		m_pWindow2 = glfw_vulkan_create_window(m_windowSize[1].m_width, m_windowSize[1].m_height, Title2.c_str());
 	}
 
-	m_vkCore.Init(m_appName.c_str(), m_pWindow, (OgldevVK::InitFlags)(OgldevVK::OGLDEV_VK_INIT_COMPUTE_ENABLED));
+	m_vkCore.Init(m_appName.c_str(), m_pWindow, (InitFlags)(OGLDEV_VK_INIT_COMPUTE_ENABLED));
+    m_mainWindowContext.m_pVulkanWindow = m_vkCore.GetMainWindow();
 
 	if (m_pWindow2) {
 		m_pVulkanWindow2 = m_vkCore.AddWindow(m_pWindow2);
@@ -158,57 +178,61 @@ void PreBakedRenderer::Init(const std::string& AssetPath)
 		printf("Secondary window swap chain extent: %d x %d\n", m_pVulkanWindow2->GetSwapChainExtent().width,
 			   m_pVulkanWindow2->GetSwapChainExtent().height);
 		printf("Secondary window num images: %d\n", m_pVulkanWindow2->GetNumImages());
+        m_secondaryWindowContext.m_pVulkanWindow = m_pVulkanWindow2;
 	}
 
 	m_device = m_vkCore.GetDevice();
-	m_numImages = m_vkCore.GetNumImages();
-	m_pQueue = m_vkCore.GetQueue();
 	LoadPBRTextures();
 	CreateShaders();
 	CreateDescriptorPool();
 	InitBigTextureArray();
-	CreateOffscreenImages();
-	CreateShadowMaps();
+	m_vkCore.CreateCommandBuffers(1, &m_utilCmdBuf);
 	CreatePipelines();
-	CreateMesh(AssetPath);
-	m_skybox.Init(m_vkCore, m_descPool, m_envMap, OffscreenColorFormat);
-	CreateCommandBuffers();
-	RecordCommandBuffers();
+	CreateOffscreenImages(m_mainWindowContext);
+	CreateShadowMaps(m_mainWindowContext);
+
+	CreateMesh(m_mainWindowContext, AssetPath);
+	m_mainWindowContext.m_skybox.Init(m_vkCore, m_descPool, m_envMap, OffscreenColorFormat);
+    if (m_pVulkanWindow2) {
+        m_secondaryWindowContext.m_skybox.Init(m_vkCore, m_descPool, m_envMap, OffscreenColorFormat);
+    }
+	CreateCommandBuffers(m_mainWindowContext);
+	RecordCommandBuffers(m_mainWindowContext);
 	InitDefaultCamera();
 	InitCameraFromModel();
 
     // The object is ready to receive callbacks
-	OgldevVK::glfw_vulkan_set_callbacks(m_pWindow, this);
+	glfw_vulkan_set_callbacks(m_pWindow, this);
 
 	if (m_pWindow2) {
-        OgldevVK::glfw_vulkan_set_callbacks(m_pWindow2, this);
+        glfw_vulkan_set_callbacks(m_pWindow2, this);
     }
 
 	m_imGUIRenderer.Init(&m_vkCore);
 }
 
 
-void PreBakedRenderer::RenderScene()
+void PreBakedRenderer::RenderScene(WindowContext& WindowContext)
 {
-	u32 ImageIndex = m_pQueue->AcquireNextImage();
+	u32 ImageIndex = WindowContext.m_pVulkanWindow->GetQueue()->AcquireNextImage();
 
-	UpdateUniformBuffers(ImageIndex);
+	UpdateUniformBuffers(WindowContext, ImageIndex);
 
 	std::vector<VkCommandBuffer> SubmissionCmdBufs;
 
-	int NumActiveLights = m_modelContext.m_pModel->GetNumLights();
+	int NumActiveLights = m_pModel->GetNumLights();
 
 	for (int LightIndex = 0; LightIndex < NumActiveLights; LightIndex++) {
-		SubmissionCmdBufs.push_back(m_shadowPassCmdBufs[ImageIndex][LightIndex]);
+		SubmissionCmdBufs.push_back(WindowContext.m_shadowPassCmdBufs[ImageIndex][LightIndex]);
 	}
 
-	SubmissionCmdBufs.push_back(m_isPBR ? m_pbrLightPassCmdBufs[m_lightingMode].m_cbs[ImageIndex] :
-		                                  m_lightPassCmdBufs[m_lightingMode].m_cbs[ImageIndex]);
+	SubmissionCmdBufs.push_back(m_isPBR ? WindowContext.m_pbrLightPassCmdBufs[m_lightingMode].m_cbs[ImageIndex] :
+		WindowContext.m_lightPassCmdBufs[m_lightingMode].m_cbs[ImageIndex]);
 
     if (m_enableToneMapping) {
-	    SubmissionCmdBufs.push_back(m_toneMappingCmdBufs[ImageIndex]);
+	    SubmissionCmdBufs.push_back(WindowContext.m_toneMappingCmdBufs[ImageIndex]);
 	} else {
-  	    SubmissionCmdBufs.push_back(m_fallbackCopyCmdBufs[ImageIndex]);
+  	    SubmissionCmdBufs.push_back(WindowContext.m_fallbackCopyCmdBufs[ImageIndex]);
     }
 
 	if (m_showGui) {
@@ -216,25 +240,24 @@ void PreBakedRenderer::RenderScene()
 		VkCommandBuffer ImGUICmdBuf = m_imGUIRenderer.PrepareCommandBuffer(ImageIndex);
 		SubmissionCmdBufs.push_back(ImGUICmdBuf);
 	} else {
-		SubmissionCmdBufs.push_back(m_swapChainColorToPresentCmdBufs[ImageIndex]);
+		SubmissionCmdBufs.push_back(WindowContext.m_swapChainColorToPresentCmdBufs[ImageIndex]);
 	}
 
-	m_pQueue->SubmitAsync(SubmissionCmdBufs);
-	m_pQueue->Present(ImageIndex);
+	WindowContext.m_pVulkanWindow->GetQueue()->SubmitAsync(SubmissionCmdBufs);
+	WindowContext.m_pVulkanWindow->GetQueue()->Present(ImageIndex);
 
     if (m_pWindow2) {
-        OgldevVK::VulkanQueue* pQueue2 = m_pVulkanWindow2->GetQueue();
-		u32 ImageIndex = pQueue2->AcquireNextImage();
-        VkCommandBuffer CmdBuf = m_secondaryWindowCmdBufs[ImageIndex];
+        VulkanQueue* pQueue2 = m_pVulkanWindow2->GetQueue();
+		u32 ImageIndex2 = pQueue2->AcquireNextImage();
+        VkCommandBuffer CmdBuf = m_secondaryWindowContext.m_lightPassCmdBufs[0].m_cbs[ImageIndex2];
 		pQueue2->SubmitAsync({ CmdBuf });
-        pQueue2->Present(ImageIndex);
+        pQueue2->Present(ImageIndex2);
     }
 }
 
 
 void PreBakedRenderer::Key(GLFWwindow* pWindow, int Key, int Scancode, int Action, int Mods)
 {
-
     printf("[%s] Key: %d, Scancode: %d, Action: %d, Mods: %d\n", 
 			pWindow == m_pWindow ? "main" : "second", Key, Scancode, Action, Mods);
 
@@ -256,7 +279,15 @@ void PreBakedRenderer::Key(GLFWwindow* pWindow, int Key, int Scancode, int Actio
 		break;
 
 	case GLFW_KEY_C:
-		m_pGameCamera->Print();
+		if (Press) {
+			if (pWindow == m_mainWindowContext.m_pVulkanWindow->GetWindow()) {
+				m_mainWindowContext.m_pGameCamera->Print();
+			} else if (pWindow == m_secondaryWindowContext.m_pVulkanWindow->GetWindow()) {
+                if (m_secondaryWindowContext.m_pGameCamera) {
+                    m_secondaryWindowContext.m_pGameCamera->Print();
+                }
+			}
+		}
 		break;
 
 	default:
@@ -264,7 +295,13 @@ void PreBakedRenderer::Key(GLFWwindow* pWindow, int Key, int Scancode, int Actio
 	}
 
 	if (!Handled) {
-		Handled = GLFWCameraHandler(m_pGameCamera->m_movement, Key, Action, Mods);
+        if (pWindow == m_mainWindowContext.m_pVulkanWindow->GetWindow()) {
+            Handled = GLFWCameraHandler(m_mainWindowContext.m_pGameCamera->m_movement, Key, Action, Mods);
+        } else if (pWindow == m_secondaryWindowContext.m_pVulkanWindow->GetWindow()) {
+            if (m_secondaryWindowContext.m_pGameCamera) {
+				Handled = GLFWCameraHandler(m_secondaryWindowContext.m_pGameCamera->m_movement, Key, Action, Mods);
+            }
+        }
 
 		if (!Handled && m_pGameCallbacks) {
 			m_pGameCallbacks->OnKey(Key, Scancode, Action, Mods);
@@ -275,7 +312,13 @@ void PreBakedRenderer::Key(GLFWwindow* pWindow, int Key, int Scancode, int Actio
 
 void PreBakedRenderer::MouseMove(GLFWwindow* pWindow, double x, double y)
 {
-	m_pGameCamera->SetMousePos((float)x, (float)y);
+    if (pWindow == m_mainWindowContext.m_pVulkanWindow->GetWindow()) {
+        m_mainWindowContext.m_pGameCamera->SetMousePos((float)x, (float)y);
+    } else if (pWindow == m_secondaryWindowContext.m_pVulkanWindow->GetWindow()) {
+        if (m_secondaryWindowContext.m_pGameCamera) {
+            m_secondaryWindowContext.m_pGameCamera->SetMousePos((float)x, (float)y);
+        }
+    }
 }
 
 
@@ -285,7 +328,13 @@ void PreBakedRenderer::MouseButton(GLFWwindow* pWindow, int Button, int Action, 
 		return;
 	}
 
-	m_pGameCamera->HandleMouseButton(Button, Action, Mods);
+	if (pWindow == m_mainWindowContext.m_pVulkanWindow->GetWindow()) {
+		m_mainWindowContext.m_pGameCamera->HandleMouseButton(Button, Action, Mods);
+	} else if (pWindow == m_secondaryWindowContext.m_pVulkanWindow->GetWindow()) {
+        if (m_secondaryWindowContext.m_pGameCamera) {
+		    m_secondaryWindowContext.m_pGameCamera->HandleMouseButton(Button, Action, Mods);
+        }
+	}
 }
 
 
@@ -302,8 +351,12 @@ void PreBakedRenderer::Execute()
 		if (m_pGameCallbacks) {
 			m_pGameCallbacks->UpdateGameState(dt);
 		}
-		m_pGameCamera->Update(dt);
-		RenderScene();
+		m_mainWindowContext.m_pGameCamera->Update(dt);
+		if (m_secondaryWindowContext.m_pGameCamera && 
+		   (m_secondaryWindowContext.m_pGameCamera != m_mainWindowContext.m_pGameCamera)) {
+			m_secondaryWindowContext.m_pGameCamera->Update(dt);
+		}
+		RenderScene(m_mainWindowContext);
 		CurTime = (float)Time;
 		glfwPollEvents();
 
@@ -338,34 +391,36 @@ void PreBakedRenderer::InitDefaultCamera()
 
 void PreBakedRenderer::InitCameraFromModel()
 {
-	if (m_modelContext.m_pModel->GetCameras().size() == 0) {
+	if (m_pModel->GetCameras().size() == 0) {
 		printf("No cameras found in the model, using default camera\n");
-		m_pGameCamera = &m_defaultCameraPers;
+		m_mainWindowContext.m_pGameCamera = &m_defaultCameraPers;
 	} else {
-		m_pGameCamera = (GLMCameraFirstPerson*)&m_modelContext.m_pModel->GetCameras()[0];
+		m_mainWindowContext.m_pGameCamera = (GLMCameraFirstPerson*)&m_pModel->GetCameras()[0];
 	}
 }
 
 
-void PreBakedRenderer::CreateCommandBuffers()
+void PreBakedRenderer::CreateCommandBuffers(WindowContext& WindowContext)
 {
-	m_lightPassCmdBufs.resize(OgldevVK::NUM_LIGHTING_MODES);
+	WindowContext.m_lightPassCmdBufs.resize(NUM_LIGHTING_MODES);
 
-	for (MeshCmdBufs& v : m_lightPassCmdBufs) {
-		v.m_cbs.resize(m_numImages);
-		m_vkCore.CreateCommandBuffers(m_numImages, v.m_cbs.data());
+    int NumImages = WindowContext.m_pVulkanWindow->GetNumImages();
+
+	for (MeshCmdBufs& v : WindowContext.m_lightPassCmdBufs) {
+		v.m_cbs.resize(NumImages);
+		m_vkCore.CreateCommandBuffers(NumImages, v.m_cbs.data());
 	}
 
-	m_pbrLightPassCmdBufs.resize(OgldevVK::NUM_LIGHTING_MODES);
+	WindowContext.m_pbrLightPassCmdBufs.resize(NUM_LIGHTING_MODES);
 
-	for (MeshCmdBufs& v : m_pbrLightPassCmdBufs) {
-		v.m_cbs.resize(m_numImages);
-		m_vkCore.CreateCommandBuffers(m_numImages, v.m_cbs.data());
+	for (MeshCmdBufs& v : WindowContext.m_pbrLightPassCmdBufs) {
+		v.m_cbs.resize(NumImages);
+		m_vkCore.CreateCommandBuffers(NumImages, v.m_cbs.data());
 	}
 
-	m_shadowPassCmdBufs.resize(m_numImages);
+	WindowContext.m_shadowPassCmdBufs.resize(NumImages);
 
-	for (std::vector<VkCommandBuffer>& v : m_shadowPassCmdBufs) {
+	for (std::vector<VkCommandBuffer>& v : WindowContext.m_shadowPassCmdBufs) {
 		v.resize(MAX_NUM_LIGHTS);
 		m_vkCore.CreateCommandBuffers(MAX_NUM_LIGHTS, v.data());
 	}
@@ -379,10 +434,10 @@ void PreBakedRenderer::CreateDescriptorPool()
 	u32 TextureCount = MAX_TEXTURES * 4;
 	u32 UniformBufferCount = 50;
 	u32 StorageBufferCount = 50;
-	u32 StorageImageCount = m_numImages;
-	u32 MaxSets = (m_numImages * (OgldevVK::NUM_LIGHTING_MODES + 1)) +
-		m_numImages + // +1 for the global texture array descriptor set
-		m_numImages; // +1 for the skybox descriptor set
+    u32 StorageImageCount = m_mainWindowContext.m_pVulkanWindow->GetNumImages() * 2;	// account for a possible secondary window
+	u32 MaxSets = (StorageImageCount * (NUM_LIGHTING_MODES + 1)) +
+		StorageImageCount + // +1 for the global texture array descriptor set
+		StorageImageCount; // +1 for the skybox descriptor set
 
 	m_descPool = m_vkCore.CreateDescPool(TextureCount, UniformBufferCount, StorageBufferCount, StorageImageCount, MaxSets);
 }
@@ -394,43 +449,42 @@ void PreBakedRenderer::InitBigTextureArray()
 }
 
 
-void PreBakedRenderer::CreateOffscreenImages()
+void PreBakedRenderer::CreateOffscreenImages(WindowContext& WindowContext)
 {
-	m_offscreenImages.resize(m_numImages);
+	WindowContext.m_offscreenImages.resize(WindowContext.m_pVulkanWindow->GetNumImages());
 
-	VkExtent2D SwapChainExtent = m_vkCore.GetSwapChainExtent();
+	VkExtent2D SwapChainExtent = WindowContext.m_pVulkanWindow->GetSwapChainExtent();
 	VkFormat DepthFormat = m_vkCore.GetDepthFormat();
 	VkImageUsageFlags ColorUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT |
 		VK_IMAGE_USAGE_SAMPLED_BIT |
 		VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
 	VkImageUsageFlags DepthUsage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
 
-	for (int i = 0; i < (int)m_offscreenImages.size(); i++) {
-		m_vkCore.CreateTexture(m_offscreenImages[i].m_color, SwapChainExtent.width, SwapChainExtent.height,
-			ColorUsage, OffscreenColorFormat, false);
+	for (int i = 0; i < (int)WindowContext.m_offscreenImages.size(); i++) {
+		m_vkCore.CreateTexture(WindowContext.m_offscreenImages[i].m_color, SwapChainExtent.width, SwapChainExtent.height,
+			                   ColorUsage, OffscreenColorFormat, false);
 
-		m_vkCore.CreateTexture(m_offscreenImages[i].m_depth, SwapChainExtent.width, SwapChainExtent.height,
-			DepthUsage, DepthFormat, false);
-
+		m_vkCore.CreateTexture(WindowContext.m_offscreenImages[i].m_depth, SwapChainExtent.width, SwapChainExtent.height,
+			                   DepthUsage, DepthFormat, false);
 	}
 }
 
 
-void PreBakedRenderer::CreateShadowMaps()
+void PreBakedRenderer::CreateShadowMaps(WindowContext& WindowContext)
 {
-	m_vkCore.CreateCommandBuffers(1, &m_utilCmdBuf);
+    int NumImages = WindowContext.m_pVulkanWindow->GetNumImages();
 
-	m_shadowMaps.resize(m_numImages);
+	WindowContext.m_shadowMaps.resize(NumImages);
 
 	VkImageUsageFlags DepthUsage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
 	VkFormat DepthFormat = m_vkCore.GetDepthFormat();
 
-	for (int Image = 0; Image < m_numImages; Image++) {
-		m_shadowMaps[Image].resize(MAX_NUM_LIGHTS);
+	for (int Image = 0; Image < NumImages; Image++) {
+		WindowContext.m_shadowMaps[Image].resize(MAX_NUM_LIGHTS);
 		for (int l = 0; l < MAX_NUM_LIGHTS; l++) {
-			m_vkCore.CreateTexture(m_shadowMaps[Image][l], SHADOW_MAP_WIDTH, SHADOW_MAP_HEIGHT,
+			m_vkCore.CreateTexture(WindowContext.m_shadowMaps[Image][l], SHADOW_MAP_WIDTH, SHADOW_MAP_HEIGHT,
 				DepthUsage, DepthFormat, false);
-			OgldevVK::BeginCommandBuffer(m_utilCmdBuf, VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT);
+			BeginCommandBuffer(m_utilCmdBuf, VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT);
 
 			VkClearValue DepthValue = {
 				.depthStencil = {.depth = 1.0f, .stencil = 0 }
@@ -439,33 +493,33 @@ void PreBakedRenderer::CreateShadowMaps()
 			VkExtent2D RenderExtent = { SHADOW_MAP_WIDTH, SHADOW_MAP_HEIGHT };
 
 			m_vkCore.BeginDynamicRendering(m_utilCmdBuf, NULL, NULL,
-				m_shadowMaps[Image][l].m_view, &DepthValue, &RenderExtent);
+				                           WindowContext.m_shadowMaps[Image][l].m_view, &DepthValue, &RenderExtent);
 			vkCmdEndRendering(m_utilCmdBuf);
-			m_shadowMaps[Image][l].TransitionLayout(m_utilCmdBuf, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+			WindowContext.m_shadowMaps[Image][l].TransitionLayout(m_utilCmdBuf, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 			vkEndCommandBuffer(m_utilCmdBuf);
-			m_pQueue->SubmitSync(m_utilCmdBuf);
-			m_pQueue->WaitIdle();
+			WindowContext.m_pVulkanWindow->GetQueue()->SubmitSync(m_utilCmdBuf);
+			WindowContext.m_pVulkanWindow->GetQueue()->WaitIdle();
 		}
 	}
 }
 
 
-void PreBakedRenderer::CreateMesh(const std::string& AssetPath)
+void PreBakedRenderer::CreateMesh(WindowContext& WindowContext, const std::string& AssetPath)
 {
-	m_modelContext.m_pModel = new OgldevVK::VkModel();
+	m_pModel = new VkModel();
 
 	// We don't really need a vector here, but we need to pass a vector to the CreateTextureArray function
-	std::vector<OgldevVK::ModelDesc> ModelDescs(1);
+	std::vector<ModelDesc> ModelDescs(1);
 
-	m_modelContext.m_pModel->Init(&m_vkCore, true, false);
+	m_pModel->Init(&m_vkCore, true, false);
 	ModelLoadFlags Flags;
 	Flags.ConvertToLeftHanded = true;
-	m_modelContext.m_pModel->LoadAssimpModel(AssetPath, Flags);
-	CreateUniformBuffers(0);
-	CreateDescriptorSets(0, ModelDescs[0]);
+	m_pModel->LoadAssimpModel(AssetPath, Flags);
+	CreateUniformBuffers(WindowContext, 0);
+	CreateDescriptorSets(WindowContext, 0, ModelDescs[0]);
 
-	m_toneMappingPipeline.AllocDescSets(m_toneMappingDescSets);
-    m_toneMappingPipeline.UpdateDescriptorSets(m_toneMappingDescSets, m_offscreenImages);
+	m_toneMappingPipeline.AllocDescSets(WindowContext.m_toneMappingDescSets);
+    m_toneMappingPipeline.UpdateDescriptorSets(WindowContext.m_toneMappingDescSets, WindowContext.m_offscreenImages);
 
 	m_bigTextureArray.CreateTextureArray(ModelDescs);
 
@@ -477,7 +531,7 @@ void PreBakedRenderer::LoadLightsFromModel()
 {
 	int NumTotalLights = 0;
 
-	const std::vector<DirectionalLight>& DirLights = m_modelContext.m_pModel->GetDirLights();
+	const std::vector<DirectionalLight>& DirLights = m_pModel->GetDirLights();
 
 	if (DirLights.size() > 0) {
 
@@ -496,7 +550,7 @@ void PreBakedRenderer::LoadLightsFromModel()
 		NumTotalLights += (int)DirLights.size();
 	}
 
-	const std::vector<PointLight>& PointLights = m_modelContext.m_pModel->GetPointLights();
+	const std::vector<PointLight>& PointLights = m_pModel->GetPointLights();
 
 	for (int i = 0; i < (int)PointLights.size(); i++) {
 		const PointLight& l = PointLights[i];
@@ -515,7 +569,7 @@ void PreBakedRenderer::LoadLightsFromModel()
 
 	NumTotalLights += (int)PointLights.size();
 
-	const std::vector<SpotLight>& SpotLights = m_modelContext.m_pModel->GetSpotLights();
+	const std::vector<SpotLight>& SpotLights = m_pModel->GetSpotLights();
 
 	for (int i = 0; i < (int)SpotLights.size(); i++) {
 		const SpotLight& l = SpotLights[i];
@@ -557,22 +611,22 @@ void PreBakedRenderer::LoadPBRTextures()
 
 void PreBakedRenderer::CreateShaders()
 {
-	m_vs = OgldevVK::CreateShaderModuleFromText(m_device, "../VulkanCore/Shaders/lighting.vert");
+	m_vs = CreateShaderModuleFromText(m_device, "../VulkanCore/Shaders/lighting.vert");
 
-	m_fs = OgldevVK::CreateShaderModuleFromText(m_device, "../VulkanCore/Shaders/lighting.frag");
+	m_fs = CreateShaderModuleFromText(m_device, "../VulkanCore/Shaders/lighting.frag");
 
-	m_pbrFs = OgldevVK::CreateShaderModuleFromText(m_device, "../VulkanCore/Shaders/lighting_pbr.frag");
+	m_pbrFs = CreateShaderModuleFromText(m_device, "../VulkanCore/Shaders/lighting_pbr.frag");
 }
 
 
 void PreBakedRenderer::CreatePipelines()
 {
-	for (int i = 0; i < OgldevVK::NUM_LIGHTING_MODES; i++) {
+	for (int i = 0; i < NUM_LIGHTING_MODES; i++) {
 		m_pipelines[i].Init(m_vkCore, OffscreenColorFormat, m_descPool, m_bigTextureArray.GetDescSetLayout(),
-			m_bigTextureArray.GetDescSet(), m_vs, m_fs, (OgldevVK::LIGHTING_MODE)i);
+			m_bigTextureArray.GetDescSet(), m_vs, m_fs, (LIGHTING_MODE)i);
 
 		m_pbrPipelines[i].Init(m_vkCore, OffscreenColorFormat, m_descPool, m_bigTextureArray.GetDescSetLayout(),
-			m_bigTextureArray.GetDescSet(), m_vs, m_pbrFs, (OgldevVK::LIGHTING_MODE)i);
+			m_bigTextureArray.GetDescSet(), m_vs, m_pbrFs, (LIGHTING_MODE)i);
 	}
 
 	m_shadowProgram.Init(m_vkCore, m_descPool, m_pipelines[0].GetDescSetLayouts(), SHADOW_MAP_WIDTH, SHADOW_MAP_HEIGHT);
@@ -580,79 +634,83 @@ void PreBakedRenderer::CreatePipelines()
 }
 
 
-void PreBakedRenderer::CreateUniformBuffers(int MeshIndex)
+void PreBakedRenderer::CreateUniformBuffers(WindowContext& WindowContext, int MeshIndex)
 {
 	// VS uniform buffers (actually using SSBOs)
-	size_t NumMeshes = m_modelContext.m_pModel->GetNumMeshes();
-	size_t UniformBufferSizeVS = OgldevVK::LightingProgram::GetUniformBufferSizeVS(NumMeshes);
+	size_t NumMeshes = m_pModel->GetNumMeshes();
+	size_t UniformBufferSizeVS = LightingProgram::GetUniformBufferSizeVS(NumMeshes);
 
-	m_modelContext.m_uniformBuffersVS.resize(m_numImages);
+    int NumImages = WindowContext.m_pVulkanWindow->GetNumImages();
 
-	for (int i = 0; i < m_numImages; i++) {
-		m_modelContext.m_uniformBuffersVS[i] = m_vkCore.CreateSSBO(UniformBufferSizeVS);
+	WindowContext.m_modelContext.m_uniformBuffersVS.resize(NumImages);
+
+	for (int i = 0; i < NumImages; i++) {
+		WindowContext.m_modelContext.m_uniformBuffersVS[i] = m_vkCore.CreateSSBO(UniformBufferSizeVS);
 	}
 
 	// FS uniform buffers
-	size_t UniformBufferSizeFS = OgldevVK::LightingProgram::GetUniformBufferSizeFS();
-	m_modelContext.m_uniformBuffersFS = m_vkCore.CreateUniformBuffers(UniformBufferSizeFS);
+	size_t UniformBufferSizeFS = LightingProgram::GetUniformBufferSizeFS();
+	WindowContext.m_modelContext.m_uniformBuffersFS = m_vkCore.CreateUniformBuffers(UniformBufferSizeFS);
 
 	// Light uniform buffers
-	size_t UniformBufferSizeLightTransforms = OgldevVK::LightingProgram::GetUniformBufferSizeLightTransforms();
-	m_uniformBuffersLightTransforms = m_vkCore.CreateUniformBuffers(UniformBufferSizeLightTransforms);
+	size_t UniformBufferSizeLightTransforms = LightingProgram::GetUniformBufferSizeLightTransforms();
+	WindowContext.m_uniformBuffersLightTransforms = m_vkCore.CreateUniformBuffers(UniformBufferSizeLightTransforms);
 }
 
 
-void PreBakedRenderer::CreateDescriptorSets(int MeshIndex, OgldevVK::ModelDesc& md)
+void PreBakedRenderer::CreateDescriptorSets(WindowContext& WindowContext, int MeshIndex, ModelDesc& md)
 {
-	m_modelContext.m_pModel->UpdateModelDesc(md, true);
+	m_pModel->UpdateModelDesc(md, true);
 
 	// We don't care which pipeline we use to create the desc sets
-	m_pipelines[0].AllocDescSets(m_modelContext.m_descSets);
-	m_pipelines[0].UpdateDescriptorSets(md, m_modelContext.m_descSets,
-		m_modelContext.m_uniformBuffersVS,
-		m_modelContext.m_uniformBuffersFS,
-		m_uniformBuffersLightTransforms,
-		m_shadowMaps,
+	m_pipelines[0].AllocDescSets(WindowContext.m_modelContext.m_descSets);
+	m_pipelines[0].UpdateDescriptorSets(md, WindowContext.m_modelContext.m_descSets,
+		WindowContext.m_modelContext.m_uniformBuffersVS,
+		WindowContext.m_modelContext.m_uniformBuffersFS,
+		WindowContext.m_uniformBuffersLightTransforms,
+		WindowContext.m_shadowMaps,
 		m_envMap,
 		m_irradianceMap,
 		m_brdfLUT);
 }
 
 
-void PreBakedRenderer::RecordCommandBuffers()
+void PreBakedRenderer::RecordCommandBuffers(WindowContext& WindowContext)
 {
 	// Bake the baseline mesh draw calls (No conditional post-process paths inside here anymore!)
-	for (int LightMode = 0; LightMode < OgldevVK::NUM_LIGHTING_MODES; LightMode++) {
-		RecordCommandBuffersInternal(LightMode, false, m_lightPassCmdBufs[LightMode].m_cbs);
-		RecordCommandBuffersInternal(LightMode, true, m_pbrLightPassCmdBufs[LightMode].m_cbs);
+	for (int LightMode = 0; LightMode < NUM_LIGHTING_MODES; LightMode++) {
+		RecordCommandBuffersInternal(WindowContext, LightMode, false, WindowContext.m_lightPassCmdBufs[LightMode].m_cbs);
+		RecordCommandBuffersInternal(WindowContext, LightMode, true, WindowContext.m_pbrLightPassCmdBufs[LightMode].m_cbs);
 	}
 
-	RecordShadowPassCommandBuffers();
+	RecordShadowPassCommandBuffers(WindowContext);
     
-	RecordToneMappingCommandBuffers();    
+	RecordToneMappingCommandBuffers(WindowContext);    
 
-	RecordFallbackCopyCommandBuffers();
+	RecordFallbackCopyCommandBuffers(WindowContext);
 
-	RecordSwapChainColorToPresentCommandBuffers();
+	RecordSwapChainColorToPresentCommandBuffers(WindowContext);
     
 	if (m_pWindow2) {
-		RecordSecondaryWindowCommandBuffers();
+		RecordSecondaryWindowCommandBuffers(m_secondaryWindowContext);
 	}
 }
 
 
-void PreBakedRenderer::RecordShadowPassCommandBuffers()
+void PreBakedRenderer::RecordShadowPassCommandBuffers(WindowContext& WindowContext)
 {
 	VkFormat DepthFormat = m_vkCore.GetDepthFormat();
 
-	for (uint ImageIndex = 0; ImageIndex < (uint)m_numImages; ImageIndex++) {
+    int NumImages = WindowContext.m_pVulkanWindow->GetNumImages();
 
-		for (uint LightIndex = 0; LightIndex < MAX_NUM_LIGHTS; LightIndex++) {
+	for (int ImageIndex = 0; ImageIndex < NumImages; ImageIndex++) {
 
-			VkCommandBuffer& CmdBuf = m_shadowPassCmdBufs[ImageIndex][LightIndex];
-			OgldevVK::VulkanTexture& ShadowMap = m_shadowMaps[ImageIndex][LightIndex];
+		for (int LightIndex = 0; LightIndex < MAX_NUM_LIGHTS; LightIndex++) {
 
-			OgldevVK::BeginCommandBuffer(CmdBuf, VK_COMMAND_BUFFER_USAGE_SIMULTANEOUS_USE_BIT);
+			VkCommandBuffer& CmdBuf = WindowContext.m_shadowPassCmdBufs[ImageIndex][LightIndex];
+			VulkanTexture& ShadowMap = WindowContext.m_shadowMaps[ImageIndex][LightIndex];
+
+			BeginCommandBuffer(CmdBuf, VK_COMMAND_BUFFER_USAGE_SIMULTANEOUS_USE_BIT);
 
 			VkImageLayout SrcDepthLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
 			VkImageLayout DstDepthLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
@@ -669,10 +727,10 @@ void PreBakedRenderer::RecordShadowPassCommandBuffers()
 
 			m_shadowProgram.Bind(ImageIndex,
 				CmdBuf,
-				m_modelContext.m_descSets[ImageIndex],
+				WindowContext.m_modelContext.m_descSets[ImageIndex],
 				m_bigTextureArray.GetDescSet(), LightIndex);
 
-			m_modelContext.m_pModel->RecordCommandBufferIndirect(CmdBuf);
+			m_pModel->RecordCommandBufferIndirect(CmdBuf);
 			vkCmdEndRendering(CmdBuf);
 
 			ShadowMap.TransitionLayout(CmdBuf, SrcDepthLayout);
@@ -683,16 +741,16 @@ void PreBakedRenderer::RecordShadowPassCommandBuffers()
 }
 
 
-void PreBakedRenderer::RecordCommandBuffersInternal(int LightingMode, bool IsPBR, std::vector<VkCommandBuffer>& CmdBufs)
+void PreBakedRenderer::RecordCommandBuffersInternal(WindowContext& WindowContext, int LightingMode, bool IsPBR, std::vector<VkCommandBuffer>& CmdBufs)
 {
 	VkFormat DepthFormat = m_vkCore.GetDepthFormat();
 
 	for (uint i = 0; i < CmdBufs.size(); i++) {
 		VkCommandBuffer& CmdBuf = CmdBufs[i];
-		OgldevVK::VulkanTexture& OffscreenColorImage = m_offscreenImages[i].m_color;
-		OgldevVK::VulkanTexture& OffscreenDepthImage = m_offscreenImages[i].m_depth;
+		VulkanTexture& OffscreenColorImage = WindowContext.m_offscreenImages[i].m_color;
+		VulkanTexture& OffscreenDepthImage = WindowContext.m_offscreenImages[i].m_depth;
 
-		OgldevVK::BeginCommandBuffer(CmdBuf, VK_COMMAND_BUFFER_USAGE_SIMULTANEOUS_USE_BIT);
+		BeginCommandBuffer(CmdBuf, VK_COMMAND_BUFFER_USAGE_SIMULTANEOUS_USE_BIT);
 
 		VkImageLayout SrcColorLayout = VK_IMAGE_LAYOUT_UNDEFINED;
 
@@ -703,15 +761,18 @@ void PreBakedRenderer::RecordCommandBuffersInternal(int LightingMode, bool IsPBR
 		OffscreenDepthImage.TransitionLayout(CmdBuf, SrcDepthLayout, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL);
 
 		// Draw Geometry
-		BeginRendering(CmdBuf, OffscreenColorImage.m_view, OffscreenDepthImage.m_view);
+		BeginRendering(CmdBuf, OffscreenColorImage.m_view, OffscreenDepthImage.m_view, 
+					   WindowContext.m_pVulkanWindow->GetSwapChainExtent());
+		
 		if (IsPBR) {
-			m_pbrPipelines[LightingMode].Bind(i, CmdBuf, m_modelContext.m_descSets[i], m_modelContext.m_baseTextureIndex);
+			m_pbrPipelines[LightingMode].Bind(i, CmdBuf, WindowContext.m_modelContext.m_descSets[i], m_baseTextureIndex);
 		} else {
-			m_pipelines[LightingMode].Bind(i, CmdBuf, m_modelContext.m_descSets[i], m_modelContext.m_baseTextureIndex);
+			m_pipelines[LightingMode].Bind(i, CmdBuf, WindowContext.m_modelContext.m_descSets[i], m_baseTextureIndex);
 		}
-		m_modelContext.m_pModel->RecordCommandBufferIndirect(CmdBuf);
 
-		m_skybox.RecordCommandBuffer(CmdBuf, i);
+		m_pModel->RecordCommandBufferIndirect(CmdBuf);
+
+		WindowContext.m_skybox.RecordCommandBuffer(CmdBuf, i);
 
 		vkCmdEndRendering(CmdBuf);
 
@@ -721,18 +782,19 @@ void PreBakedRenderer::RecordCommandBuffersInternal(int LightingMode, bool IsPBR
 }
 
 
-void PreBakedRenderer::RecordFallbackCopyCommandBuffers()
+void PreBakedRenderer::RecordFallbackCopyCommandBuffers(WindowContext& WindowContext)
 {
-	m_fallbackCopyCmdBufs.resize(m_numImages);
-	m_vkCore.CreateCommandBuffers(m_numImages, m_fallbackCopyCmdBufs.data());
-	VkExtent2D SwapChainExtent = m_vkCore.GetSwapChainExtent();
+	int NumImages = WindowContext.m_pVulkanWindow->GetNumImages();
+	WindowContext.m_fallbackCopyCmdBufs.resize(NumImages);
+	m_vkCore.CreateCommandBuffers(NumImages, WindowContext.m_fallbackCopyCmdBufs.data());
+	VkExtent2D SwapChainExtent = WindowContext.m_pVulkanWindow->GetSwapChainExtent();
 
-	for (int i = 0; i < (int)m_numImages; i++) {
-		VkCommandBuffer CmdBuf = m_fallbackCopyCmdBufs[i];
-		OgldevVK::VulkanBaseImage& SwapChainImage = m_vkCore.GetSwapChainImage(i);
-		OgldevVK::VulkanTexture& OffscreenImage = m_offscreenImages[i].m_color;
+	for (int i = 0; i < NumImages; i++) {
+		VkCommandBuffer CmdBuf = WindowContext.m_fallbackCopyCmdBufs[i];
+		VulkanBaseImage& SwapChainImage = WindowContext.m_pVulkanWindow->GetSwapChainImage(i);
+		VulkanTexture& OffscreenImage = WindowContext.m_offscreenImages[i].m_color;
 
-		OgldevVK::BeginCommandBuffer(CmdBuf, VK_COMMAND_BUFFER_USAGE_SIMULTANEOUS_USE_BIT);
+		BeginCommandBuffer(CmdBuf, VK_COMMAND_BUFFER_USAGE_SIMULTANEOUS_USE_BIT);
 
 		OffscreenImage.TransitionLayout(CmdBuf, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
 			VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
@@ -760,17 +822,18 @@ void PreBakedRenderer::RecordFallbackCopyCommandBuffers()
 }
 
 
-void PreBakedRenderer::RecordToneMappingCommandBuffers()
+void PreBakedRenderer::RecordToneMappingCommandBuffers(WindowContext& WindowContext)
 {
-	m_toneMappingCmdBufs.resize(m_numImages);
-	m_vkCore.CreateCommandBuffers(m_numImages, m_toneMappingCmdBufs.data());
+	int NumImages = WindowContext.m_pVulkanWindow->GetNumImages();
+	WindowContext.m_toneMappingCmdBufs.resize(NumImages);
+	m_vkCore.CreateCommandBuffers(NumImages, WindowContext.m_toneMappingCmdBufs.data());
 
-	for (int i = 0; i < m_numImages; i++) {
-		VkCommandBuffer CmdBuf = m_toneMappingCmdBufs[i];
-		OgldevVK::VulkanBaseImage& SwapChainImage = m_vkCore.GetSwapChainImage(i);
-		OgldevVK::VulkanTexture& OffscreenColorImage = m_offscreenImages[i].m_color;
+	for (int i = 0; i < NumImages; i++) {
+		VkCommandBuffer CmdBuf = WindowContext.m_toneMappingCmdBufs[i];
+		VulkanBaseImage& SwapChainImage = WindowContext.m_pVulkanWindow->GetSwapChainImage(i);
+		VulkanTexture& OffscreenColorImage = WindowContext.m_offscreenImages[i].m_color;
 
-		OgldevVK::BeginCommandBuffer(CmdBuf, VK_COMMAND_BUFFER_USAGE_SIMULTANEOUS_USE_BIT);
+		BeginCommandBuffer(CmdBuf, VK_COMMAND_BUFFER_USAGE_SIMULTANEOUS_USE_BIT);
 
 		OffscreenColorImage.TransitionLayout(CmdBuf,
 											VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
@@ -780,8 +843,9 @@ void PreBakedRenderer::RecordToneMappingCommandBuffers()
 										VK_IMAGE_LAYOUT_UNDEFINED, 
 										VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
 
-		m_vkCore.BeginDynamicRenderingSwapChain(CmdBuf, i, NULL, NULL);
-        m_toneMappingPipeline.Bind(CmdBuf, m_toneMappingDescSets[i]);
+		m_vkCore.BeginDynamicRendering(CmdBuf, SwapChainImage.m_view, NULL, NULL, NULL, 
+									   &WindowContext.m_pVulkanWindow->GetSwapChainExtent());
+        m_toneMappingPipeline.Bind(CmdBuf, WindowContext.m_toneMappingDescSets[i]);
 		m_toneMappingPipeline.RecordCommandBuffer(CmdBuf);
 
         vkCmdEndRendering(CmdBuf);
@@ -792,16 +856,17 @@ void PreBakedRenderer::RecordToneMappingCommandBuffers()
 }
 
 
-void PreBakedRenderer::RecordSwapChainColorToPresentCommandBuffers()
+void PreBakedRenderer::RecordSwapChainColorToPresentCommandBuffers(WindowContext& WindowContext)
 {
-	m_swapChainColorToPresentCmdBufs.resize(m_numImages);
-	m_vkCore.CreateCommandBuffers(m_numImages, m_swapChainColorToPresentCmdBufs.data());
+    int NumImages = WindowContext.m_pVulkanWindow->GetNumImages();
+	WindowContext.m_swapChainColorToPresentCmdBufs.resize(NumImages);
+	m_vkCore.CreateCommandBuffers(NumImages, WindowContext.m_swapChainColorToPresentCmdBufs.data());
 
-	for (int i = 0; i < m_numImages; i++) {
-		VkCommandBuffer CmdBuf = m_swapChainColorToPresentCmdBufs[i];
-		OgldevVK::VulkanBaseImage& SwapChainImage = m_vkCore.GetSwapChainImage(i);
+	for (int i = 0; i < NumImages; i++) {
+		VkCommandBuffer CmdBuf = WindowContext.m_swapChainColorToPresentCmdBufs[i];
+		VulkanBaseImage& SwapChainImage = WindowContext.m_pVulkanWindow->GetSwapChainImage(i);
 
-		OgldevVK::BeginCommandBuffer(CmdBuf, VK_COMMAND_BUFFER_USAGE_SIMULTANEOUS_USE_BIT);
+		BeginCommandBuffer(CmdBuf, VK_COMMAND_BUFFER_USAGE_SIMULTANEOUS_USE_BIT);
 
 		SwapChainImage.TransitionLayout(CmdBuf,
 			VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
@@ -813,12 +878,13 @@ void PreBakedRenderer::RecordSwapChainColorToPresentCommandBuffers()
 }
 
 
-void PreBakedRenderer::RecordSecondaryWindowCommandBuffers()
+void PreBakedRenderer::RecordSecondaryWindowCommandBuffers(WindowContext& WindowContext)
 {
     assert(m_pVulkanWindow2);
 	int NumImages = m_pVulkanWindow2->GetNumImages();
-	m_secondaryWindowCmdBufs.resize(NumImages);
-	m_vkCore.CreateCommandBuffers(NumImages, m_secondaryWindowCmdBufs.data());
+	WindowContext.m_lightPassCmdBufs.resize(1);
+    WindowContext.m_lightPassCmdBufs[0].m_cbs.resize(NumImages);
+	m_vkCore.CreateCommandBuffers(NumImages, WindowContext.m_lightPassCmdBufs[0].m_cbs.data());
     
 	VkClearColorValue ClearColor = { 1.0f, 0.0f, 0.0f, 0.0f };
 
@@ -830,12 +896,11 @@ void PreBakedRenderer::RecordSecondaryWindowCommandBuffers()
 		.layerCount = 1
 	};
 
-
 	for (int i = 0; i < NumImages; i++) {
-		VkCommandBuffer CmdBuf = m_secondaryWindowCmdBufs[i];
-		OgldevVK::VulkanBaseImage& SwapChainImage = m_pVulkanWindow2->GetSwapChainImage(i);
+		VkCommandBuffer CmdBuf = WindowContext.m_lightPassCmdBufs[0].m_cbs[i];
+		VulkanBaseImage& SwapChainImage = m_pVulkanWindow2->GetSwapChainImage(i);
 
-		OgldevVK::BeginCommandBuffer(CmdBuf, VK_COMMAND_BUFFER_USAGE_SIMULTANEOUS_USE_BIT);
+		BeginCommandBuffer(CmdBuf, VK_COMMAND_BUFFER_USAGE_SIMULTANEOUS_USE_BIT);
 
 		SwapChainImage.TransitionLayout(CmdBuf,
             VK_IMAGE_LAYOUT_UNDEFINED,
@@ -847,12 +912,12 @@ void PreBakedRenderer::RecordSecondaryWindowCommandBuffers()
         SwapChainImage.TransitionLayout(CmdBuf, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR);
 
 		VkResult res = vkEndCommandBuffer(CmdBuf);
-		CHECK_VK_RESULT(res, "Failed to record transition command buffer\n");
+		CHECK_VK_RESULT(res, "Failed to record secondary window command buffer\n");
 	}
 }
 
 
-void PreBakedRenderer::BeginRendering(VkCommandBuffer CmdBuf, VkImageView ImageView, VkImageView DepthView)
+void PreBakedRenderer::BeginRendering(VkCommandBuffer CmdBuf, VkImageView ImageView, VkImageView DepthView, const VkExtent2D& RenderExtent)
 {
 	VkClearValue ClearColor = {
 		.color = {1.0f, 0.0f, 0.0f, 1.0f},
@@ -862,7 +927,7 @@ void PreBakedRenderer::BeginRendering(VkCommandBuffer CmdBuf, VkImageView ImageV
 		.depthStencil = {.depth = 1.0f, .stencil = 0 }
 	};
 
-	m_vkCore.BeginDynamicRendering(CmdBuf, ImageView, &ClearColor, DepthView, &DepthValue);
+	m_vkCore.BeginDynamicRendering(CmdBuf, ImageView, &ClearColor, DepthView, &DepthValue, &RenderExtent);
 }
 
 
@@ -880,7 +945,7 @@ void PreBakedRenderer::UpdateGUI()
 	ImGui::Checkbox("Use PBR Shader", &m_isPBR);
 
 	static const char* lightingModeNames[] = { "Unlit", "Normals", "Ambient", "Full" };
-	for (int i = 0; i < OgldevVK::NUM_LIGHTING_MODES; ++i) {
+	for (int i = 0; i < NUM_LIGHTING_MODES; ++i) {
 		ImGui::RadioButton(lightingModeNames[i], (int*)&m_lightingMode, i);
 	}
 
@@ -889,10 +954,10 @@ void PreBakedRenderer::UpdateGUI()
 
 	static const char* LightTypeNames[] = { "Directional", "Point", "Spot" };   // match your LIGHT_TYPE_* order
 
-	int NumLights = m_modelContext.m_pModel->GetNumLights();
+	int NumLights = m_pModel->GetNumLights();
 
 	for (int i = 0; i < NumLights; i++) {
-		OgldevVK::LightSource& l = m_lights[i];
+		LightSource& l = m_lights[i];
 
 		ImGui::PushID(i);   // the same widget labels repeat for each light
 
@@ -962,37 +1027,37 @@ void PreBakedRenderer::UpdateGUI()
 }
 
 
-void PreBakedRenderer::UpdateUniformBuffers(int ImageIndex)
+void PreBakedRenderer::UpdateUniformBuffers(WindowContext& WindowContext, int ImageIndex)
 {
 	glm::mat4 World = glm::mat4(1.0f);
 
-	glm::mat4 VP = m_pGameCamera->GetVPMatrix();
+	glm::mat4 VP = WindowContext.m_pGameCamera->GetVPMatrix();
 
-	int NumLights = m_modelContext.m_pModel->GetNumLights();
+	int NumLights = m_pModel->GetNumLights();
 
 	if (NumLights == 0) {
 		NumLights = 1; // Single default directional light
 	}
 
-	OgldevVK::LightingProgram::UpdateUniformBuffers(m_device,
-		m_pGameCamera->GetPosition(),
+	LightingProgram::UpdateUniformBuffers(m_device,
+		WindowContext.m_pGameCamera->GetPosition(),
 		VP,
 		World,
-		m_pGameCamera->GetPersProjInfo(),
-		m_modelContext.m_pModel->GetTransformations(),
+		WindowContext.m_pGameCamera->GetPersProjInfo(),
+		m_pModel->GetTransformations(),
 		NumLights,
 		m_lights,
-		m_modelContext.m_uniformBuffersVS[ImageIndex],
-		m_modelContext.m_uniformBuffersFS[ImageIndex],
-		m_uniformBuffersLightTransforms[ImageIndex],
+		WindowContext.m_modelContext.m_uniformBuffersVS[ImageIndex],
+		WindowContext.m_modelContext.m_uniformBuffersFS[ImageIndex],
+		WindowContext.m_uniformBuffersLightTransforms[ImageIndex],
 		SHADOW_MAP_WIDTH,
 		SHADOW_MAP_HEIGHT,
 		m_exposure,
 		m_iblIntensity);
 
-	glm::mat4 VPNoTranslate = m_pGameCamera->GetVPMatrixNoTranslate();
+	glm::mat4 VPNoTranslate = WindowContext.m_pGameCamera->GetVPMatrixNoTranslate();
 
-	m_skybox.Update(ImageIndex, VPNoTranslate, m_exposure);
+	WindowContext.m_skybox.Update(ImageIndex, VPNoTranslate, m_exposure);
 }
 
 }

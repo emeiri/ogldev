@@ -24,6 +24,7 @@
 #include "imgui_impl_vulkan.h"
 #include "imGuIZMOquat.h"
 
+#include "ogldev_vulkan_core.h"
 #include "ogldev_vulkan_imgui.h"
 #include "ogldev_vulkan_glfw.h"
 #include "ogldev_vulkan_big_texture_array.h"
@@ -37,23 +38,44 @@
 namespace OgldevVK {
 
 struct ModelContext {
-	OgldevVK::VkModel* m_pModel = NULL;
 	std::vector<VkDescriptorSet> m_descSets;
-	std::vector<OgldevVK::BufferAndMemory> m_uniformBuffersVS;
-	std::vector<OgldevVK::BufferAndMemory> m_uniformBuffersFS;
-	int m_baseTextureIndex = 0;
+	std::vector<BufferAndMemory> m_uniformBuffersVS;
+	std::vector<BufferAndMemory> m_uniformBuffersFS;
 
 	void Destroy(VkDevice Device)
 	{
-		for (OgldevVK::BufferAndMemory& ub : m_uniformBuffersVS) {
+		for (BufferAndMemory& ub : m_uniformBuffersVS) {
 			ub.Destroy(Device);
 		}
 
-		for (OgldevVK::BufferAndMemory& ub : m_uniformBuffersFS) {
+		for (BufferAndMemory& ub : m_uniformBuffersFS) {
 			ub.Destroy(Device);
 		}
-		delete m_pModel;
 	}
+};
+
+struct MeshCmdBufs {
+	std::vector<VkCommandBuffer> m_cbs; // Size: m_numImages
+};
+
+
+struct WindowContext {
+    VulkanWindow* m_pVulkanWindow = NULL;
+	std::vector<OffscreenImage> m_offscreenImages;
+	std::vector< std::vector<VulkanTexture > > m_shadowMaps;
+	std::vector<BufferAndMemory> m_uniformBuffersLightTransforms;
+	ModelContext m_modelContext;
+	std::vector<VkDescriptorSet> m_toneMappingDescSets;
+	std::vector<MeshCmdBufs> m_lightPassCmdBufs;	// dim: lighting modes
+	std::vector<MeshCmdBufs> m_pbrLightPassCmdBufs;	// dim: lighting modes
+	std::vector< std::vector<VkCommandBuffer> > m_shadowPassCmdBufs; // outer dim: m_numImages, inner dim: MAX_NUM_LIGHTS
+	std::vector<VkCommandBuffer> m_swapChainColorToPresentCmdBufs;
+	std::vector<VkCommandBuffer> m_toneMappingCmdBufs;
+	std::vector<VkCommandBuffer> m_fallbackCopyCmdBufs;
+	SkyboxHDR m_skybox;
+	GLMCameraFirstPerson* m_pGameCamera = NULL;
+
+	void Destroy(VulkanCore& vkCore);
 };
 
 
@@ -71,7 +93,7 @@ public:
 
 };
 
-class PreBakedRenderer : public OgldevVK::GLFWCallbacks
+class PreBakedRenderer : public GLFWCallbacks
 {
 public:
 
@@ -93,7 +115,7 @@ public:
 
 	void Execute();
 
-	OgldevVK::VkModel& GetModel() { return *m_modelContext.m_pModel; }
+	VkModel& GetModel() { return *m_pModel; }
 
 private:
 
@@ -105,17 +127,17 @@ private:
 
 	void DefaultCreateCameraPers(float FOV, float zNear, float zFar);
 
-	void CreateCommandBuffers();
+	void CreateCommandBuffers(WindowContext& WindowContext);
 
 	void CreateDescriptorPool();
 
 	void InitBigTextureArray();
 
-	void CreateOffscreenImages();
+	void CreateOffscreenImages(WindowContext& WindowContext);
 
-	void CreateShadowMaps();
+	void CreateShadowMaps(WindowContext& WindowContext);
 
-	void CreateMesh(const std::string& AssetPath);
+	void CreateMesh(WindowContext& WindowContext, const std::string& AssetPath);
 
 	void LoadLightsFromModel();
 
@@ -125,86 +147,71 @@ private:
 
 	void CreatePipelines();
 
-	void CreateUniformBuffers(int MeshIndex);
+	void CreateUniformBuffers(WindowContext& WindowContext, int MeshIndex);
 
-	void CreateDescriptorSets(int MeshIndex, OgldevVK::ModelDesc& md);
+	void CreateDescriptorSets(WindowContext& WindowContext, int MeshIndex, ModelDesc& md);
 
-	void RecordCommandBuffers();
+	void RecordCommandBuffers(WindowContext& WindowContext);
 
-	void RecordShadowPassCommandBuffers();
+	void RecordShadowPassCommandBuffers(WindowContext& WindowContext);
 
-	void RecordCommandBuffersInternal(int LightingMode, bool IsPBR, std::vector<VkCommandBuffer>& CmdBufs);
+	void RecordCommandBuffersInternal(WindowContext& WindowContext, int LightingMode, bool IsPBR, std::vector<VkCommandBuffer>& CmdBufs);
 
-	void RecordFallbackCopyCommandBuffers();
+	void RecordFallbackCopyCommandBuffers(WindowContext& WindowContext);
 
-	void RecordToneMappingCommandBuffers();
+	void RecordToneMappingCommandBuffers(WindowContext& WindowContext);
 
-	void RecordSwapChainColorToPresentCommandBuffers();
+	void RecordSwapChainColorToPresentCommandBuffers(WindowContext& WindowContext);
 
-    void RecordSecondaryWindowCommandBuffers();
+    void RecordSecondaryWindowCommandBuffers(WindowContext& WindowContext);
 
-	void BeginRendering(VkCommandBuffer CmdBuf, VkImageView ImageView, VkImageView DepthView);
+	void BeginRendering(VkCommandBuffer CmdBuf, VkImageView ImageView, VkImageView DepthView, const VkExtent2D& RenderExtent);
 
 	void UpdateGUI();
 
-	void UpdateUniformBuffers(int ImageIndex);
+	void UpdateUniformBuffers(WindowContext& WindowContext, int ImageIndex);
 
-	void RenderScene();
+	void RenderScene(WindowContext& WindowContext);
 
 	GLFWwindow* m_pWindow = NULL;
 	GLFWwindow* m_pWindow2 = NULL;
-    OgldevVK::VulkanWindow* m_pVulkanWindow2 = NULL;
-	OgldevVK::VulkanCore m_vkCore;
+    WindowContext m_mainWindowContext;
+    WindowContext m_secondaryWindowContext;
+    VulkanWindow* m_pVulkanWindow2 = NULL;
+	VulkanCore m_vkCore;
+	VkModel* m_pModel = NULL;
+	int m_baseTextureIndex = 0;
 	VkDescriptorPool m_descPool = VK_NULL_HANDLE;
-	OgldevVK::VulkanQueue* m_pQueue = NULL;
 	VkDevice m_device = NULL;
-	std::vector<OgldevVK::OffscreenImage> m_offscreenImages;
-	std::vector< std::vector<OgldevVK::VulkanTexture > > m_shadowMaps;
-	std::vector<OgldevVK::BufferAndMemory> m_uniformBuffersLightTransforms;
-	int m_numImages = 0;
-	struct MeshCmdBufs {
-		std::vector<VkCommandBuffer> m_cbs; // Size: m_numImages
-	};
-	std::vector<MeshCmdBufs> m_lightPassCmdBufs;	// dim: lighting modes
-	std::vector<MeshCmdBufs> m_pbrLightPassCmdBufs;	// dim: lighting modes
-	std::vector< std::vector<VkCommandBuffer> > m_shadowPassCmdBufs; // outer dim: m_numImages, inner dim: MAX_NUM_LIGHTS
-	std::vector<VkCommandBuffer> m_swapChainColorToPresentCmdBufs;
-	std::vector<VkCommandBuffer> m_toneMappingCmdBufs;
-	std::vector<VkCommandBuffer> m_fallbackCopyCmdBufs;
-    std::vector<VkCommandBuffer> m_secondaryWindowCmdBufs;
 	VkCommandBuffer m_utilCmdBuf = VK_NULL_HANDLE;
 	VkShaderModule m_vs = VK_NULL_HANDLE;
 	VkShaderModule m_fs = VK_NULL_HANDLE;
 	VkShaderModule m_pbrFs = VK_NULL_HANDLE;
-	OgldevVK::LightingProgram m_pipelines[OgldevVK::NUM_LIGHTING_MODES];
-	OgldevVK::LightingProgram m_pbrPipelines[OgldevVK::NUM_LIGHTING_MODES];
-    OgldevVK::ToneMappingProgram m_toneMappingPipeline;    
-	OgldevVK::ShadowProgram m_shadowProgram;
-	ModelContext m_modelContext;
-	std::vector<VkDescriptorSet> m_toneMappingDescSets;
-	GLMCameraFirstPerson* m_pGameCamera = NULL;
+	LightingProgram m_pipelines[NUM_LIGHTING_MODES];
+	LightingProgram m_pbrPipelines[NUM_LIGHTING_MODES];
+    ToneMappingProgram m_toneMappingPipeline;    
+	ShadowProgram m_shadowProgram;
 	GLMCameraFirstPerson m_defaultCameraPers;
-	OgldevVK::ImGUIRenderer m_imGUIRenderer;
+	ImGUIRenderer m_imGUIRenderer;
 	struct {
         int m_width = 0;
         int m_height = 0;
 	} m_windowSize[2];
-	OgldevVK::BigTextureArray m_bigTextureArray;
-	OgldevVK::VulkanTexture m_brdfLUT;
-	OgldevVK::VulkanTexture m_irradianceMap;
-	OgldevVK::VulkanTexture m_envMap;        // prefiltered specular
-	OgldevVK::SkyboxHDR m_skybox;
+	BigTextureArray m_bigTextureArray;
+	VulkanTexture m_brdfLUT;
+	VulkanTexture m_irradianceMap;
+	VulkanTexture m_envMap;        // prefiltered specular
 
 	// GUI state
 	bool m_showGui = false;
 	bool m_isPBR = true;
     bool m_enableToneMapping = true;
-	OgldevVK::LIGHTING_MODE m_lightingMode = OgldevVK::LIGHTING_MODE_FULL;
+	LIGHTING_MODE m_lightingMode = LIGHTING_MODE_FULL;
 	std::string m_appName;
 	GameCallbacks* m_pGameCallbacks = NULL;
 	float m_exposure = 0.6f;
 	float m_iblIntensity = 1.0f;
-	std::vector<OgldevVK::LightSource> m_lights;
+	std::vector<LightSource> m_lights;
 };
 
 }
