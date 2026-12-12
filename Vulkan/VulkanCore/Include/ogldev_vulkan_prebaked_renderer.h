@@ -137,7 +137,7 @@ private:
 
 	void CreateShadowMaps(WindowContext& WindowContext);
 
-	void CreateMesh(WindowContext& WindowContext, const std::string& AssetPath);
+	void CreateMesh(const std::string& AssetPath);
 
 	void LoadLightsFromModel();
 
@@ -147,9 +147,11 @@ private:
 
 	void CreatePipelines();
 
+    void CreateWindowContext(WindowContext& WindowContext);
+
 	void CreateUniformBuffers(WindowContext& WindowContext, int MeshIndex);
 
-	void CreateDescriptorSets(WindowContext& WindowContext, int MeshIndex, ModelDesc& md);
+	void CreateDescriptorSets(WindowContext& WindowContext);
 
 	void RecordCommandBuffers(WindowContext& WindowContext);
 
@@ -163,23 +165,23 @@ private:
 
 	void RecordSwapChainColorToPresentCommandBuffers(WindowContext& WindowContext);
 
-    void RecordSecondaryWindowCommandBuffers(WindowContext& WindowContext);
-
 	void BeginRendering(VkCommandBuffer CmdBuf, VkImageView ImageView, VkImageView DepthView, const VkExtent2D& RenderExtent);
 
 	void UpdateGUI();
 
 	void UpdateUniformBuffers(WindowContext& WindowContext, int ImageIndex);
 
+	void UpdateCameras(float dt);
+	void RenderScenes();
 	void RenderScene(WindowContext& WindowContext);
 
 	GLFWwindow* m_pWindow = NULL;
 	GLFWwindow* m_pWindow2 = NULL;
     WindowContext m_mainWindowContext;
     WindowContext m_secondaryWindowContext;
-    VulkanWindow* m_pVulkanWindow2 = NULL;
 	VulkanCore m_vkCore;
 	VkModel* m_pModel = NULL;
+	std::vector<ModelDesc> m_modelDescs = std::vector<ModelDesc>(1);
 	int m_baseTextureIndex = 0;
 	VkDescriptorPool m_descPool = VK_NULL_HANDLE;
 	VkDevice m_device = NULL;
