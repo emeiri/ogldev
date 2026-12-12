@@ -197,7 +197,6 @@ void PreBakedRenderer::Init(const std::string& AssetPath)
 	CreateWindowContext(m_mainWindowContext);
     if (m_pWindow2) {
         CreateWindowContext(m_secondaryWindowContext);
-        m_secondaryWindowContext.m_pGameCamera = m_mainWindowContext.m_pGameCamera; // Temp hack
     }
 
     // The object is ready to receive callbacks
@@ -272,11 +271,9 @@ void PreBakedRenderer::Key(GLFWwindow* pWindow, int Key, int Scancode, int Actio
 	case GLFW_KEY_C:
 		if (Press) {
 			if (pWindow == m_mainWindowContext.m_pVulkanWindow->GetWindow()) {
-				m_mainWindowContext.m_pGameCamera->Print();
+				m_mainWindowContext.m_gameCamera.Print();
 			} else if (pWindow == m_secondaryWindowContext.m_pVulkanWindow->GetWindow()) {
-                if (m_secondaryWindowContext.m_pGameCamera) {
-                    m_secondaryWindowContext.m_pGameCamera->Print();
-                }
+                m_secondaryWindowContext.m_gameCamera.Print();
 			}
 		}
 		break;
@@ -287,11 +284,9 @@ void PreBakedRenderer::Key(GLFWwindow* pWindow, int Key, int Scancode, int Actio
 
 	if (!Handled) {
         if (pWindow == m_mainWindowContext.m_pVulkanWindow->GetWindow()) {
-            Handled = GLFWCameraHandler(m_mainWindowContext.m_pGameCamera->m_movement, Key, Action, Mods);
+            Handled = GLFWCameraHandler(m_mainWindowContext.m_gameCamera.m_movement, Key, Action, Mods);
         } else if (pWindow == m_secondaryWindowContext.m_pVulkanWindow->GetWindow()) {
-            if (m_secondaryWindowContext.m_pGameCamera) {
-				Handled = GLFWCameraHandler(m_secondaryWindowContext.m_pGameCamera->m_movement, Key, Action, Mods);
-            }
+            Handled = GLFWCameraHandler(m_secondaryWindowContext.m_gameCamera.m_movement, Key, Action, Mods);
         }
 
 		if (!Handled && m_pGameCallbacks) {
@@ -304,11 +299,9 @@ void PreBakedRenderer::Key(GLFWwindow* pWindow, int Key, int Scancode, int Actio
 void PreBakedRenderer::MouseMove(GLFWwindow* pWindow, double x, double y)
 {
     if (pWindow == m_mainWindowContext.m_pVulkanWindow->GetWindow()) {
-        m_mainWindowContext.m_pGameCamera->SetMousePos((float)x, (float)y);
+        m_mainWindowContext.m_gameCamera.SetMousePos((float)x, (float)y);
     } else if (pWindow == m_secondaryWindowContext.m_pVulkanWindow->GetWindow()) {
-        if (m_secondaryWindowContext.m_pGameCamera) {
-            m_secondaryWindowContext.m_pGameCamera->SetMousePos((float)x, (float)y);
-        }
+        m_secondaryWindowContext.m_gameCamera.SetMousePos((float)x, (float)y);
     }
 }
 
@@ -320,11 +313,9 @@ void PreBakedRenderer::MouseButton(GLFWwindow* pWindow, int Button, int Action, 
 	}
 
 	if (pWindow == m_mainWindowContext.m_pVulkanWindow->GetWindow()) {
-		m_mainWindowContext.m_pGameCamera->HandleMouseButton(Button, Action, Mods);
+		m_mainWindowContext.m_gameCamera.HandleMouseButton(Button, Action, Mods);
 	} else if (pWindow == m_secondaryWindowContext.m_pVulkanWindow->GetWindow()) {
-        if (m_secondaryWindowContext.m_pGameCamera) {
-		    m_secondaryWindowContext.m_pGameCamera->HandleMouseButton(Button, Action, Mods);
-        }
+        m_secondaryWindowContext.m_gameCamera.HandleMouseButton(Button, Action, Mods);
 	}
 }
 
@@ -367,10 +358,9 @@ void PreBakedRenderer::Execute()
 
 void PreBakedRenderer::UpdateCameras(float dt)
 {
-	m_mainWindowContext.m_pGameCamera->Update(dt);
-	if (m_secondaryWindowContext.m_pGameCamera &&
-		(m_secondaryWindowContext.m_pGameCamera != m_mainWindowContext.m_pGameCamera)) {
-		m_secondaryWindowContext.m_pGameCamera->Update(dt);
+	m_mainWindowContext.m_gameCamera.Update(dt);
+	if (m_pWindow2) {
+		m_secondaryWindowContext.m_gameCamera.Update(dt);
 	}
 }
 
@@ -403,9 +393,17 @@ void PreBakedRenderer::InitCameraFromModel()
 {
 	if (m_pModel->GetCameras().size() == 0) {
 		printf("No cameras found in the model, using default camera\n");
-		m_mainWindowContext.m_pGameCamera = &m_defaultCameraPers;
+		m_mainWindowContext.m_gameCamera = m_defaultCameraPers;
+
+        if (m_pWindow2) {
+            m_secondaryWindowContext.m_gameCamera = m_defaultCameraPers;
+        }
 	} else {
-		m_mainWindowContext.m_pGameCamera = (GLMCameraFirstPerson*)&m_pModel->GetCameras()[0];
+		m_mainWindowContext.m_gameCamera = m_pModel->GetCameras()[0];
+
+        if (m_pWindow2) {
+            m_secondaryWindowContext.m_gameCamera = m_pModel->GetCameras()[0];
+        }
 	}
 }
 
@@ -1009,7 +1007,7 @@ void PreBakedRenderer::UpdateUniformBuffers(WindowContext& WindowContext, int Im
 {
 	glm::mat4 World = glm::mat4(1.0f);
 
-	glm::mat4 VP = WindowContext.m_pGameCamera->GetVPMatrix();
+	glm::mat4 VP = WindowContext.m_gameCamera.GetVPMatrix();
 
 	int NumLights = m_pModel->GetNumLights();
 
@@ -1018,10 +1016,10 @@ void PreBakedRenderer::UpdateUniformBuffers(WindowContext& WindowContext, int Im
 	}
 
 	LightingProgram::UpdateUniformBuffers(m_device,
-		WindowContext.m_pGameCamera->GetPosition(),
+		WindowContext.m_gameCamera.GetPosition(),
 		VP,
 		World,
-		WindowContext.m_pGameCamera->GetPersProjInfo(),
+		WindowContext.m_gameCamera.GetPersProjInfo(),
 		m_pModel->GetTransformations(),
 		NumLights,
 		m_lights,
@@ -1033,7 +1031,7 @@ void PreBakedRenderer::UpdateUniformBuffers(WindowContext& WindowContext, int Im
 		m_exposure,
 		m_iblIntensity);
 
-	glm::mat4 VPNoTranslate = WindowContext.m_pGameCamera->GetVPMatrixNoTranslate();
+	glm::mat4 VPNoTranslate = WindowContext.m_gameCamera.GetVPMatrixNoTranslate();
 
 	WindowContext.m_skybox.Update(ImageIndex, VPNoTranslate, m_exposure);
 }

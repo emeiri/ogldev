@@ -73,7 +73,7 @@ struct WindowContext {
 	std::vector<VkCommandBuffer> m_toneMappingCmdBufs;
 	std::vector<VkCommandBuffer> m_fallbackCopyCmdBufs;
 	SkyboxHDR m_skybox;
-	GLMCameraFirstPerson* m_pGameCamera = NULL;
+	GLMCameraFirstPerson m_gameCamera;
 
 	void Destroy(VulkanCore& vkCore);
 };
