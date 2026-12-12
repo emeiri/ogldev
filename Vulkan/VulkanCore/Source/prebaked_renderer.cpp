@@ -270,9 +270,9 @@ void PreBakedRenderer::Key(GLFWwindow* pWindow, int Key, int Scancode, int Actio
 
 	case GLFW_KEY_C:
 		if (Press) {
-			if (pWindow == m_mainWindowContext.m_pVulkanWindow->GetWindow()) {
+			if (pWindow == m_pWindow) {
 				m_mainWindowContext.m_gameCamera.Print();
-			} else if (pWindow == m_secondaryWindowContext.m_pVulkanWindow->GetWindow()) {
+			} else if (pWindow == m_pWindow2) {
                 m_secondaryWindowContext.m_gameCamera.Print();
 			}
 		}
@@ -283,9 +283,9 @@ void PreBakedRenderer::Key(GLFWwindow* pWindow, int Key, int Scancode, int Actio
 	}
 
 	if (!Handled) {
-        if (pWindow == m_mainWindowContext.m_pVulkanWindow->GetWindow()) {
+        if (pWindow == m_pWindow) {
             Handled = GLFWCameraHandler(m_mainWindowContext.m_gameCamera.m_movement, Key, Action, Mods);
-        } else if (pWindow == m_secondaryWindowContext.m_pVulkanWindow->GetWindow()) {
+        } else if (pWindow == m_pWindow2) {
             Handled = GLFWCameraHandler(m_secondaryWindowContext.m_gameCamera.m_movement, Key, Action, Mods);
         }
 
@@ -298,9 +298,9 @@ void PreBakedRenderer::Key(GLFWwindow* pWindow, int Key, int Scancode, int Actio
 
 void PreBakedRenderer::MouseMove(GLFWwindow* pWindow, double x, double y)
 {
-    if (pWindow == m_mainWindowContext.m_pVulkanWindow->GetWindow()) {
+    if (pWindow == m_pWindow) {
         m_mainWindowContext.m_gameCamera.SetMousePos((float)x, (float)y);
-    } else if (pWindow == m_secondaryWindowContext.m_pVulkanWindow->GetWindow()) {
+    } else if (pWindow == m_pWindow2) {
         m_secondaryWindowContext.m_gameCamera.SetMousePos((float)x, (float)y);
     }
 }
@@ -312,9 +312,9 @@ void PreBakedRenderer::MouseButton(GLFWwindow* pWindow, int Button, int Action, 
 		return;
 	}
 
-	if (pWindow == m_mainWindowContext.m_pVulkanWindow->GetWindow()) {
+	if (pWindow == m_pWindow) {
 		m_mainWindowContext.m_gameCamera.HandleMouseButton(Button, Action, Mods);
-	} else if (pWindow == m_secondaryWindowContext.m_pVulkanWindow->GetWindow()) {
+	} else if (pWindow == m_pWindow2) {
         m_secondaryWindowContext.m_gameCamera.HandleMouseButton(Button, Action, Mods);
 	}
 }
@@ -367,9 +367,14 @@ void PreBakedRenderer::UpdateCameras(float dt)
 
 void PreBakedRenderer::RenderScenes()
 {
-    RenderScene(m_mainWindowContext);
+    if (glfwGetWindowAttrib(m_pWindow, GLFW_ICONIFIED) == GLFW_FALSE) {
+		RenderScene(m_mainWindowContext);
+    }
+    
     if (m_pWindow2) {
-        RenderScene(m_secondaryWindowContext);
+        if (glfwGetWindowAttrib(m_pWindow2, GLFW_ICONIFIED) == GLFW_FALSE) {
+            RenderScene(m_secondaryWindowContext);
+        }
     }
 }
 

@@ -205,7 +205,7 @@ VulkanBaseImage& VulkanWindow::GetSwapChainImage(int Index)
 }
 
 
-const VkImageView& VulkanWindow::GetImageView(int Index) const
+VkImageView VulkanWindow::GetImageView(int Index) const
 {
 	if (Index >= m_swapChainImages.size()) {
 		OGLDEV_ERROR("Invalid image view index %d\n", Index);
@@ -216,7 +216,7 @@ const VkImageView& VulkanWindow::GetImageView(int Index) const
 }
 
 
-const VkImageView& VulkanWindow::GetDepthView(int Index) const
+VkImageView VulkanWindow::GetDepthView(int Index) const
 {
 	if (Index >= m_depthImages.size()) {
 		OGLDEV_ERROR("Invalid depth view index %d\n", Index);
@@ -339,7 +339,7 @@ void VulkanCore::CreateDebugCallback()
 
 void VulkanCore::CreateSurface(VulkanWindow& Window)
 {
-	VkResult res = glfwCreateWindowSurface(m_instance, Window.GetWindow(), NULL, &Window.m_surface);
+	VkResult res = glfwCreateWindowSurface(m_instance, Window.m_pWindow, NULL, &Window.m_surface);
 	CHECK_VK_RESULT(res, "glfwCreateWindowSurface");
 
 	printf("GLFW window surface created\n");
@@ -608,20 +608,20 @@ void VulkanCore::CreateCommandBuffers(u32 count, VkCommandBuffer* cmdBufs)
 
 void VulkanCore::FreeCommandBuffer(VkCommandBuffer cmdBuf)
 {
-    m_mainWindow.GetQueue()->WaitIdle();
+    m_mainWindow.m_queue.WaitIdle();
     vkFreeCommandBuffers(m_device, m_cmdBufPool, 1, &cmdBuf);
 }
 
 void VulkanCore::FreeCommandBuffers(u32 Count, const VkCommandBuffer* pCmdBufs)
 {
-	m_mainWindow.GetQueue()->WaitIdle();
+	m_mainWindow.m_queue.WaitIdle();
 	vkFreeCommandBuffers(m_device, m_cmdBufPool, Count, pCmdBufs);
 }
 
 
 void VulkanCore::FreeCommandBuffers(std::vector<VkCommandBuffer>& CmdBufs)
 {
-    m_mainWindow.GetQueue()->WaitIdle();
+    m_mainWindow.m_queue.WaitIdle();
     vkFreeCommandBuffers(m_device, m_cmdBufPool, (u32)CmdBufs.size(), CmdBufs.data());
 }
 
@@ -1512,7 +1512,7 @@ void BufferAndMemory::Destroy(VkDevice Device)
 
 void VulkanCore::GetFramebufferSize(int& Width, int& Height) const
 {
-	glfwGetWindowSize(m_mainWindow.GetWindow(), &Width, &Height);
+	glfwGetWindowSize(m_mainWindow.m_pWindow, &Width, &Height);
 }
 
 
@@ -1639,9 +1639,9 @@ void VulkanCore::SubmitCopyCommand()
 {
 	vkEndCommandBuffer(m_copyCmdBuf);
 
-	m_mainWindow.GetQueue()->SubmitSync(m_copyCmdBuf);
+	m_mainWindow.m_queue.SubmitSync(m_copyCmdBuf);
 
-	m_mainWindow.GetQueue()->WaitIdle();
+	m_mainWindow.m_queue.WaitIdle();
 }
 
 
@@ -1801,7 +1801,7 @@ VulkanWindow* VulkanCore::AddWindow(GLFWwindow* pWindow)
 bool VulkanCore::CaptureSwapChainImage(u32 ImageIndex, const char* pPath)
 {
 	// The frame has been submitted but not presented, so let it finish
-	m_mainWindow.GetQueue()->WaitIdle();
+	m_mainWindow.m_queue.WaitIdle();
 
 	u32 Width = (u32)m_mainWindow.m_windowWidth;
 	u32 Height = (u32)m_mainWindow.m_windowHeight;

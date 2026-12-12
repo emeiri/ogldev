@@ -55,27 +55,32 @@ public:
 
 
 class VulkanWindow {
+
+    friend class VulkanCore;
+
 public:
 
 	void Destroy(VkDevice Device);
 
 	int GetNumImages() const { return (int)m_swapChainImages.size(); }
 
-    const VkFormat& GetSwapChainFormat() const { return m_surfaceFormat.format; }
-//private:
+    VkFormat GetSwapChainFormat() const { return m_surfaceFormat.format; }
+
 	VulkanBaseImage& GetSwapChainImage(int Index);
 
 	const std::vector<VulkanBaseImage>& GetSwapChainImages() const { return m_swapChainImages; }
 
-	const VkImageView& GetImageView(int Index) const;
+	VkImageView GetImageView(int Index) const;
 
-	const VkImageView& GetDepthView(int Index) const;
+	VkImageView GetDepthView(int Index) const;
 
 	VulkanQueue* GetQueue() { return &m_queue; }
 
-	GLFWwindow* GetWindow() const { return m_pWindow; }
-
     const VkExtent2D& GetSwapChainExtent() const { return m_surfaceCaps.currentExtent; }
+
+private:
+
+    VulkanWindow() = default;
 
 	GLFWwindow* m_pWindow = NULL;
 	VkSurfaceKHR m_surface = VK_NULL_HANDLE;
@@ -89,7 +94,6 @@ public:
 	VulkanQueue m_queue;
 	int m_windowWidth = 0;
 	int m_windowHeight = 0;
-
 };
 
 
@@ -121,11 +125,11 @@ public:
 
     const std::vector<VulkanBaseImage>& GetSwapChainImages() const { return m_mainWindow.GetSwapChainImages(); }
 
-	const VkImageView& GetImageView(int Index) const { return m_mainWindow.GetImageView(Index); }
+	VkImageView GetImageView(int Index) const { return m_mainWindow.GetImageView(Index); }
 
-	const VkImageView& GetDepthView(int Index) const { return m_mainWindow.GetDepthView(Index); }
+	VkImageView GetDepthView(int Index) const { return m_mainWindow.GetDepthView(Index); }
 
-	VulkanQueue* GetQueue() { return m_mainWindow.GetQueue(); }
+	VulkanQueue* GetQueue() { return &m_mainWindow.m_queue; }
 
 	u32 GetQueueFamily() const { return m_queueFamily; }
 
@@ -174,7 +178,7 @@ public:
 
 	const VkPhysicalDeviceLimits& GetPhysicalDeviceLimits() const;
 
-	GLFWwindow* GetWindow() const { return m_mainWindow.GetWindow(); }
+	GLFWwindow* GetWindow() const { return m_mainWindow.m_pWindow; }
 
 	VkInstance GetInstance() const { return m_instance; }
 
