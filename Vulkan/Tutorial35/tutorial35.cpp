@@ -44,8 +44,8 @@ public:
     //   std::string AssetPath = "../../../Content/glTF-Sample-Assets/Sponza/Sponza.glb";
       //  std::string AssetPath = "G:/Models/McGuire/lost-empire/lost_empire.glb";
       //  std::string AssetPath = "G:/Models/McGuire/sibenik/sibenik.glb";
-      //  std::string AssetPath = "../../Content/DamagedHelmet/DamagedHelmet.gltf";
-        std::string AssetPath = "G:/Models/glTF-Sample-Assets/Models/ABeautifulGame/glTF/ABeautifulGame.gltf";
+        std::string AssetPath = "../../Content/DamagedHelmet/DamagedHelmet.gltf";
+     //   std::string AssetPath = "G:/Models/glTF-Sample-Assets/Models/ABeautifulGame/glTF/ABeautifulGame.gltf";
         //std::string AssetPath = "G:/Models/glTF-Sample-Assets/Models/AnisotropyBarnLamp/glTF/AnisotropyBarnLamp.gltf";
         //std::string AssetPath = "../../../Content/Sketchfab/adjustable_spannerwrench/scene.gltf";
        // std::string AssetPath = "../../../Content/Sketchfab/back_street_alley_photogrammetry_scan/scene.gltf";

@@ -278,6 +278,14 @@ VkPipeline GraphicsPipeline::CreatePipeline(GLFWwindow* pWindow, VkShaderModule 
         LayoutInfo.pPushConstantRanges = PushConstantRange.data();
     }
 
+    VkDynamicState DynamicStateCreateFlags[] = { VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR };
+
+	VkPipelineDynamicStateCreateInfo DynamicStateCreateInfo = {
+		.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO,
+		.dynamicStateCount = 2,
+		.pDynamicStates = DynamicStateCreateFlags
+    };
+
 	VkResult res = vkCreatePipelineLayout(m_device, &LayoutInfo, NULL, &m_pipelineLayout);
 	CHECK_VK_RESULT(res, "vkCreatePipelineLayout\n");
 
@@ -293,6 +301,7 @@ VkPipeline GraphicsPipeline::CreatePipeline(GLFWwindow* pWindow, VkShaderModule 
 		.pMultisampleState = &PipelineMSCreateInfo,
 		.pDepthStencilState = &DepthStencilState,
 		.pColorBlendState = &BlendCreateInfo,
+        .pDynamicState = &DynamicStateCreateInfo,
 		.layout = m_pipelineLayout,
 		.renderPass = VK_NULL_HANDLE,
 		.subpass = 0,

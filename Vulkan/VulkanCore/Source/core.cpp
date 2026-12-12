@@ -1742,6 +1742,22 @@ void VulkanCore::BeginDynamicRendering(VkCommandBuffer CmdBuf, VkImageView Image
 	};
 
 	vkCmdBeginRendering(CmdBuf, &RenderingInfo);
+
+	VkViewport Viewport{};
+	Viewport.x = 0.0f;
+	Viewport.y = (float)RenderArea.extent.height;
+	Viewport.width = (float)RenderArea.extent.width;
+	Viewport.height = -(float)RenderArea.extent.height;
+	Viewport.minDepth = 0.0f;
+	Viewport.maxDepth = 1.0f;
+
+	VkRect2D Scissor{};
+	Scissor.offset = { 0, 0 };
+	Scissor.extent.width = RenderArea.extent.width;
+	Scissor.extent.height = RenderArea.extent.height;
+
+	vkCmdSetViewport(CmdBuf, 0, 1, &Viewport);
+	vkCmdSetScissor(CmdBuf, 0, 1, &Scissor);
 }
 
 
