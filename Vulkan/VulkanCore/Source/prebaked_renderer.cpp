@@ -444,10 +444,15 @@ void PreBakedRenderer::CreateDescriptorPool()
 	u32 TextureCount = MAX_TEXTURES * 4;
 	u32 UniformBufferCount = 50;
 	u32 StorageBufferCount = 50;
-    u32 StorageImageCount = m_mainWindowContext.m_pVulkanWindow->GetNumImages() * 2;	// account for a possible secondary window
+	u32 StorageImageCount = m_mainWindowContext.m_pVulkanWindow->GetNumImages();
 	u32 MaxSets = (StorageImageCount * (NUM_LIGHTING_MODES + 1)) +
 		StorageImageCount + // +1 for the global texture array descriptor set
 		StorageImageCount; // +1 for the skybox descriptor set
+
+    if (m_pWindow2) {
+		StorageImageCount *= 2;
+		MaxSets *= 2;
+    }
 
 	m_descPool = m_vkCore.CreateDescPool(TextureCount, UniformBufferCount, StorageBufferCount, StorageImageCount, MaxSets);
 }
