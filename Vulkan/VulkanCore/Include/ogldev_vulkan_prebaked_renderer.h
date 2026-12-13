@@ -257,6 +257,8 @@ private:
 	bool m_showGui = false;
 	bool m_isPBR = true;
     bool m_enableToneMapping = true;
+    bool m_isPanelHovered = false;
+    bool m_panelOwnsMouse = false;
 	LIGHTING_MODE m_lightingMode = LIGHTING_MODE_FULL;
 	std::string m_appName;
 	GameCallbacks* m_pGameCallbacks = NULL;

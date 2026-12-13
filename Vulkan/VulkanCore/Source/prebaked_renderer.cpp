@@ -268,6 +268,8 @@ void PreBakedRenderer::Init(const std::string& AssetPath)
     }
 
 	m_imGUIRenderer.Init(&m_vkCore);
+    ImGuiIO& io = ImGui::GetIO();
+    io.ConfigWindowsMoveFromTitleBarOnly = true; // Tutorial36: Prevent ImGui from moving when clicking on the panel window
 
     if (HasPanel()) {
         m_panelContext.RegisterWithImGui();
@@ -341,6 +343,9 @@ void PreBakedRenderer::Key(GLFWwindow* pWindow, int Key, int Scancode, int Actio
 	case GLFW_KEY_SPACE:
 		if (Press) {
 			m_showGui = !m_showGui;
+            if (!m_showGui) {
+                m_isPanelHovered = false;
+            }
 		}
 		break;
 
@@ -366,7 +371,9 @@ void PreBakedRenderer::Key(GLFWwindow* pWindow, int Key, int Scancode, int Actio
 	}
 
 	if (!Handled) {
-        if (pWindow == m_pWindow) {
+		if (m_isPanelHovered) {
+			Handled = GLFWCameraHandler(m_panelContext.m_gameCamera.m_movement, Key, Action, Mods);
+		} else if (pWindow == m_pWindow) {
             Handled = GLFWCameraHandler(m_mainWindowContext.m_gameCamera.m_movement, Key, Action, Mods);
         } else if (pWindow == m_pWindow2) {
             Handled = GLFWCameraHandler(m_secondaryWindowContext.m_gameCamera.m_movement, Key, Action, Mods);
@@ -381,7 +388,9 @@ void PreBakedRenderer::Key(GLFWwindow* pWindow, int Key, int Scancode, int Actio
 
 void PreBakedRenderer::MouseMove(GLFWwindow* pWindow, double x, double y)
 {
-    if (pWindow == m_pWindow) {
+	if (m_isPanelHovered || m_panelOwnsMouse) {
+		m_panelContext.m_gameCamera.SetMousePos((float)x, (float)y);
+	} else if (pWindow == m_pWindow) {
         m_mainWindowContext.m_gameCamera.SetMousePos((float)x, (float)y);
     } else if (pWindow == m_pWindow2) {
         m_secondaryWindowContext.m_gameCamera.SetMousePos((float)x, (float)y);
@@ -391,6 +400,19 @@ void PreBakedRenderer::MouseMove(GLFWwindow* pWindow, double x, double y)
 
 void PreBakedRenderer::MouseButton(GLFWwindow* pWindow, int Button, int Action, int Mods)
 {
+    if (m_panelOwnsMouse && (Action == GLFW_RELEASE)) {
+        m_panelContext.m_gameCamera.HandleMouseButton(Button, Action, Mods);
+        m_panelOwnsMouse = false;
+        return;
+    }
+
+	if (m_isPanelHovered) {
+		if (Action == GLFW_PRESS) {
+			m_panelOwnsMouse = true;
+		}
+		m_panelContext.m_gameCamera.HandleMouseButton(Button, Action, Mods);
+	}
+
 	if (m_showGui && IsMouseControlledByImGUI()) {
 		return;
 	}
@@ -1101,8 +1123,10 @@ void PreBakedRenderer::UpdateGUI(u32 ImageIndex)
 	ImGui::End();
 
 	if (HasPanel()) {
+        ImVec2 PanelSize = ImVec2((float)m_panelExtent.width, (float)m_panelExtent.height);
 		ImGui::Begin("Panel Window", NULL, ImGuiWindowFlags_AlwaysAutoResize);
-		ImGui::Image((ImTextureID)m_panelContext.m_imGUITextureIDs[ImageIndex], ImVec2((float)m_panelExtent.width, (float)m_panelExtent.height));
+		ImGui::Image((ImTextureID)m_panelContext.m_imGUITextureIDs[ImageIndex], PanelSize);
+		m_isPanelHovered = ImGui::IsItemHovered();  // input goes to the panel camera while the image is hovered
 		ImGui::End();
 	}
 
