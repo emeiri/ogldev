@@ -72,6 +72,8 @@ public:
 
 	void Init(VulkanCore& vkCore, VIEW_TARGET ViewTarget, VulkanWindow* pVulkanWindow, const VkExtent2D& Extent);
 
+	void RegisterWithImGui();
+
 	void Destroy(VulkanCore& vkCore);
 
     const VkExtent2D& GetExtent() const { 
@@ -96,7 +98,9 @@ public:
 
     VulkanWindow* m_pVulkanWindow = NULL;
 	std::vector<OffscreenImage> m_offscreenImages;
-	std::vector<VulkanTexture> m_viewImages;
+    std::vector<VulkanTexture> m_viewImages;		// panel images, sampled by ImGui (Tutorial36)
+    std::vector<VkDescriptorSet> m_imGUITextureIDs;	// panel descriptor sets, one per panel image (Tutorial36)
+    VkSampler m_panelSampler = VK_NULL_HANDLE;	    // panel sampler, used to sample the panel images (Tutorial36)
 	std::vector< std::vector<VulkanTexture > > m_shadowMaps;
 	std::vector<BufferAndMemory> m_uniformBuffersLightTransforms;
 	ModelContext m_modelContext;

@@ -53,6 +53,7 @@ void WindowContext::Init(VulkanCore& vkCore, VIEW_TARGET ViewTarget, VulkanWindo
     }
 
 	if (m_viewTarget == VIEW_TARGET_IMGUI_PANEL) {
+        m_panelSampler = CreateTextureSampler(vkCore.GetDevice(), VK_FILTER_LINEAR, VK_FILTER_LINEAR, VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE, -1.0f);
 		VkImageUsageFlags ColorUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
 		VkFormat ColorFormat = pVulkanWindow->GetSwapChainFormat();
 
@@ -62,6 +63,18 @@ void WindowContext::Init(VulkanCore& vkCore, VIEW_TARGET ViewTarget, VulkanWindo
 			vkCore.CreateTexture(m_viewImages[i], Extent.width, Extent.height, ColorUsage, ColorFormat, false);
 		}
 	}
+}
+
+
+void WindowContext::RegisterWithImGui()
+{
+    assert(m_viewTarget == VIEW_TARGET_IMGUI_PANEL);
+
+	m_imGUITextureIDs.resize(m_pVulkanWindow->GetNumImages());
+
+    for (int i = 0; i < (int)m_viewImages.size(); i++) {
+        m_imGUITextureIDs[i] = ImGui_ImplVulkan_AddTexture(m_panelSampler, m_viewImages[i].m_view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    }
 }
 
 
@@ -90,6 +103,12 @@ void WindowContext::Destroy(VulkanCore& vkCore)
     if (m_fallbackCopyCmdBufs.size() > 0) {
         vkCore.FreeCommandBuffers(m_fallbackCopyCmdBufs);
     }
+
+    for (VkDescriptorSet& DescSet : m_imGUITextureIDs) {
+        ImGui_ImplVulkan_RemoveTexture(DescSet);
+    }
+
+	vkDestroySampler(vkCore.GetDevice(), m_panelSampler, NULL);
 
 	m_skybox.Destroy();
 
@@ -150,8 +169,6 @@ PreBakedRenderer::~PreBakedRenderer()
 	m_irradianceMap.Destroy(m_device);
 	m_envMap.Destroy(m_device);
 
-	m_imGUIRenderer.Destroy();
-
     m_mainWindowContext.Destroy(m_vkCore);
     
     if (m_pWindow2) {
@@ -161,6 +178,8 @@ PreBakedRenderer::~PreBakedRenderer()
     if (HasPanel()) {
         m_panelContext.Destroy(m_vkCore);
     }
+
+	m_imGUIRenderer.Destroy();
 
     delete m_pModel;
 
@@ -249,6 +268,10 @@ void PreBakedRenderer::Init(const std::string& AssetPath)
     }
 
 	m_imGUIRenderer.Init(&m_vkCore);
+
+    if (HasPanel()) {
+        m_panelContext.RegisterWithImGui();
+    }
 }
 
 
