@@ -15,7 +15,7 @@
 	You should have received a copy of the GNU General Public License
 	along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-    Vulkan Lighting Test
+    Vulkan tutorial #35 - Multiple Windows
 */
 
 #include "ogldev_vulkan_prebaked_renderer.h"
@@ -25,7 +25,7 @@
 #define WINDOW_WIDTH2 1280
 #define WINDOW_HEIGHT2 720
 
-#define APP_NAME "Vulkan Lighting Test"
+#define APP_NAME "Vulkan Multiple Windows"
 
 static const float FIXED_DELTA_TIME = 1.0f / 120.0f;
 
