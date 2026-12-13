@@ -213,7 +213,8 @@ private:
 
 	void UpdateCameras(float dt);
 	void RenderScenes();
-	void RenderScene(WindowContext& WindowContext);
+	void RenderWindow(WindowContext& WindowContext);
+    void AppendSceneCommandBuffers(WindowContext& WindowContext, u32 ImageIndex, std::vector<VkCommandBuffer>& CmdBufs);
 
     bool HasPanel() const { return m_panelExtent.width > 0 && m_panelExtent.height > 0; }
 

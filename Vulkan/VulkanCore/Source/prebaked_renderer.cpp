@@ -259,28 +259,18 @@ void PreBakedRenderer::AddPanel(int Width, int Height)
 }
 
 
-void PreBakedRenderer::RenderScene(WindowContext& WindowContext)
+void PreBakedRenderer::RenderWindow(WindowContext& WindowContext)
 {
 	u32 ImageIndex = WindowContext.m_pVulkanWindow->GetQueue()->AcquireNextImage();
 
-	UpdateUniformBuffers(WindowContext, ImageIndex);
-
 	std::vector<VkCommandBuffer> SubmissionCmdBufs;
 
-	int NumActiveLights = m_pModel->GetNumLights();
-
-	for (int LightIndex = 0; LightIndex < NumActiveLights; LightIndex++) {
-		SubmissionCmdBufs.push_back(WindowContext.m_shadowPassCmdBufs[ImageIndex][LightIndex]);
-	}
-
-	SubmissionCmdBufs.push_back(m_isPBR ? WindowContext.m_pbrLightPassCmdBufs[m_lightingMode].m_cbs[ImageIndex] :
-		WindowContext.m_lightPassCmdBufs[m_lightingMode].m_cbs[ImageIndex]);
-
-    if (m_enableToneMapping) {
-	    SubmissionCmdBufs.push_back(WindowContext.m_toneMappingCmdBufs[ImageIndex]);
-	} else {
-  	    SubmissionCmdBufs.push_back(WindowContext.m_fallbackCopyCmdBufs[ImageIndex]);
+    if ((&WindowContext == &m_mainWindowContext) && HasPanel()) {
+        AppendSceneCommandBuffers(m_panelContext, ImageIndex, SubmissionCmdBufs);
+        SubmissionCmdBufs.push_back(m_panelContext.m_swapChainColorToPresentCmdBufs[ImageIndex]);
     }
+
+	AppendSceneCommandBuffers(WindowContext, ImageIndex, SubmissionCmdBufs);
 
 	if (m_showGui && &WindowContext == &m_mainWindowContext) {
 		UpdateGUI();
@@ -292,6 +282,27 @@ void PreBakedRenderer::RenderScene(WindowContext& WindowContext)
 
 	WindowContext.m_pVulkanWindow->GetQueue()->SubmitAsync(SubmissionCmdBufs);
 	WindowContext.m_pVulkanWindow->GetQueue()->Present(ImageIndex);
+}
+
+
+void PreBakedRenderer::AppendSceneCommandBuffers(WindowContext& WindowContext, u32 ImageIndex, std::vector<VkCommandBuffer>& CmdBufs)
+{
+	UpdateUniformBuffers(WindowContext, ImageIndex);
+
+	int NumActiveLights = m_pModel->GetNumLights();
+
+	for (int LightIndex = 0; LightIndex < NumActiveLights; LightIndex++) {
+		CmdBufs.push_back(WindowContext.m_shadowPassCmdBufs[ImageIndex][LightIndex]);
+	}
+
+	CmdBufs.push_back(m_isPBR ? WindowContext.m_pbrLightPassCmdBufs[m_lightingMode].m_cbs[ImageIndex] :
+		              WindowContext.m_lightPassCmdBufs[m_lightingMode].m_cbs[ImageIndex]);
+
+	if (m_enableToneMapping) {
+		CmdBufs.push_back(WindowContext.m_toneMappingCmdBufs[ImageIndex]);
+	} else {
+		CmdBufs.push_back(WindowContext.m_fallbackCopyCmdBufs[ImageIndex]);
+	}
 }
 
 
@@ -422,12 +433,12 @@ void PreBakedRenderer::UpdateCameras(float dt)
 void PreBakedRenderer::RenderScenes()
 {
     if (glfwGetWindowAttrib(m_pWindow, GLFW_ICONIFIED) == GLFW_FALSE) {
-		RenderScene(m_mainWindowContext);
+		RenderWindow(m_mainWindowContext);
     }
     
     if (m_pWindow2) {
         if (glfwGetWindowAttrib(m_pWindow2, GLFW_ICONIFIED) == GLFW_FALSE) {
-            RenderScene(m_secondaryWindowContext);
+            RenderWindow(m_secondaryWindowContext);
         }
     }
 }
