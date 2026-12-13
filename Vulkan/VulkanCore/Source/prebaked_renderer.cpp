@@ -417,7 +417,7 @@ void PreBakedRenderer::CreateCommandBuffers(WindowContext& WindowContext)
 {
 	WindowContext.m_lightPassCmdBufs.resize(NUM_LIGHTING_MODES);
 
-    int NumImages = WindowContext.m_pVulkanWindow->GetNumImages();
+    int NumImages = WindowContext.GetNumImages();
 
 	for (MeshCmdBufs& v : WindowContext.m_lightPassCmdBufs) {
 		v.m_cbs.resize(NumImages);
@@ -447,7 +447,7 @@ void PreBakedRenderer::CreateDescriptorPool()
 	u32 TextureCount = MAX_TEXTURES * 4;
 	u32 UniformBufferCount = 50;
 	u32 StorageBufferCount = 50;
-	u32 StorageImageCount = m_mainWindowContext.m_pVulkanWindow->GetNumImages();
+	u32 StorageImageCount = m_mainWindowContext.GetNumImages();
 	u32 MaxSets = (StorageImageCount * (NUM_LIGHTING_MODES + 1)) +
 		StorageImageCount + // +1 for the global texture array descriptor set
 		StorageImageCount; // +1 for the skybox descriptor set
@@ -469,20 +469,20 @@ void PreBakedRenderer::InitBigTextureArray()
 
 void PreBakedRenderer::CreateOffscreenImages(WindowContext& WindowContext)
 {
-	WindowContext.m_offscreenImages.resize(WindowContext.m_pVulkanWindow->GetNumImages());
+	WindowContext.m_offscreenImages.resize(WindowContext.GetNumImages());
 
-	VkExtent2D SwapChainExtent = WindowContext.m_pVulkanWindow->GetSwapChainExtent();
+	VkExtent2D Extent = WindowContext.GetExtent();
 	VkFormat DepthFormat = m_vkCore.GetDepthFormat();
 	VkImageUsageFlags ColorUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT |
-		VK_IMAGE_USAGE_SAMPLED_BIT |
-		VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
+								   VK_IMAGE_USAGE_SAMPLED_BIT |
+								   VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
 	VkImageUsageFlags DepthUsage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
 
 	for (int i = 0; i < (int)WindowContext.m_offscreenImages.size(); i++) {
-		m_vkCore.CreateTexture(WindowContext.m_offscreenImages[i].m_color, SwapChainExtent.width, SwapChainExtent.height,
+		m_vkCore.CreateTexture(WindowContext.m_offscreenImages[i].m_color, Extent.width, Extent.height,
 			                   ColorUsage, OffscreenColorFormat, false);
 
-		m_vkCore.CreateTexture(WindowContext.m_offscreenImages[i].m_depth, SwapChainExtent.width, SwapChainExtent.height,
+		m_vkCore.CreateTexture(WindowContext.m_offscreenImages[i].m_depth, Extent.width, Extent.height,
 			                   DepthUsage, DepthFormat, false);
 	}
 }
@@ -490,7 +490,7 @@ void PreBakedRenderer::CreateOffscreenImages(WindowContext& WindowContext)
 
 void PreBakedRenderer::CreateShadowMaps(WindowContext& WindowContext)
 {
-    int NumImages = WindowContext.m_pVulkanWindow->GetNumImages();
+    int NumImages = WindowContext.GetNumImages();
 
 	WindowContext.m_shadowMaps.resize(NumImages);
 
@@ -515,8 +515,8 @@ void PreBakedRenderer::CreateShadowMaps(WindowContext& WindowContext)
 			vkCmdEndRendering(m_utilCmdBuf);
 			WindowContext.m_shadowMaps[Image][l].TransitionLayout(m_utilCmdBuf, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 			vkEndCommandBuffer(m_utilCmdBuf);
-			WindowContext.m_pVulkanWindow->GetQueue()->SubmitSync(m_utilCmdBuf);
-			WindowContext.m_pVulkanWindow->GetQueue()->WaitIdle();
+			m_vkCore.GetQueue()->SubmitSync(m_utilCmdBuf);
+			m_vkCore.GetQueue()->WaitIdle();
 		}
 	}
 }
@@ -666,7 +666,7 @@ void PreBakedRenderer::CreateUniformBuffers(WindowContext& WindowContext, int Me
 	size_t NumMeshes = m_pModel->GetNumMeshes();
 	size_t UniformBufferSizeVS = LightingProgram::GetUniformBufferSizeVS(NumMeshes);
 
-    int NumImages = WindowContext.m_pVulkanWindow->GetNumImages();
+    int NumImages = WindowContext.GetNumImages();
 
 	WindowContext.m_modelContext.m_uniformBuffersVS.resize(NumImages);
 
@@ -721,7 +721,7 @@ void PreBakedRenderer::RecordShadowPassCommandBuffers(WindowContext& WindowConte
 {
 	VkFormat DepthFormat = m_vkCore.GetDepthFormat();
 
-    int NumImages = WindowContext.m_pVulkanWindow->GetNumImages();
+    int NumImages = WindowContext.GetNumImages();
 
 	for (int ImageIndex = 0; ImageIndex < NumImages; ImageIndex++) {
 
@@ -782,7 +782,7 @@ void PreBakedRenderer::RecordCommandBuffersInternal(WindowContext& WindowContext
 
 		// Draw Geometry
 		BeginRendering(CmdBuf, OffscreenColorImage.m_view, OffscreenDepthImage.m_view, 
-					   WindowContext.m_pVulkanWindow->GetSwapChainExtent());
+					   WindowContext.GetExtent());
 		
 		if (IsPBR) {
 			m_pbrPipelines[LightingMode].Bind(i, CmdBuf, WindowContext.m_modelContext.m_descSets[i], m_baseTextureIndex);
@@ -804,14 +804,14 @@ void PreBakedRenderer::RecordCommandBuffersInternal(WindowContext& WindowContext
 
 void PreBakedRenderer::RecordFallbackCopyCommandBuffers(WindowContext& WindowContext)
 {
-	int NumImages = WindowContext.m_pVulkanWindow->GetNumImages();
+	int NumImages = WindowContext.GetNumImages();
 	WindowContext.m_fallbackCopyCmdBufs.resize(NumImages);
 	m_vkCore.CreateCommandBuffers(NumImages, WindowContext.m_fallbackCopyCmdBufs.data());
-	VkExtent2D SwapChainExtent = WindowContext.m_pVulkanWindow->GetSwapChainExtent();
+	VkExtent2D Extent = WindowContext.GetExtent();
 
 	for (int i = 0; i < NumImages; i++) {
 		VkCommandBuffer CmdBuf = WindowContext.m_fallbackCopyCmdBufs[i];
-		VulkanBaseImage& SwapChainImage = WindowContext.m_pVulkanWindow->GetSwapChainImage(i);
+		VulkanBaseImage& TargetImage = WindowContext.GetTargetImage(i);
 		VulkanTexture& OffscreenImage = WindowContext.m_offscreenImages[i].m_color;
 
 		BeginCommandBuffer(CmdBuf, VK_COMMAND_BUFFER_USAGE_SIMULTANEOUS_USE_BIT);
@@ -819,23 +819,23 @@ void PreBakedRenderer::RecordFallbackCopyCommandBuffers(WindowContext& WindowCon
 		OffscreenImage.TransitionLayout(CmdBuf, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
 			VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
 
-		SwapChainImage.TransitionLayout(CmdBuf, VK_IMAGE_LAYOUT_UNDEFINED,
+		TargetImage.TransitionLayout(CmdBuf, VK_IMAGE_LAYOUT_UNDEFINED,
 			VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
 
 		VkImageBlit BlitRegion{};
 		BlitRegion.srcSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
 		BlitRegion.srcOffsets[0] = { 0, 0, 0 };
-		BlitRegion.srcOffsets[1] = { (i32)SwapChainExtent.width, (i32)SwapChainExtent.height, 1 };
+		BlitRegion.srcOffsets[1] = { (i32)Extent.width, (i32)Extent.height, 1 };
 
 		BlitRegion.dstSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
 		BlitRegion.dstOffsets[0] = { 0, 0, 0 };
-		BlitRegion.dstOffsets[1] = { (i32)SwapChainExtent.width, (i32)SwapChainExtent.height, 1 };
+		BlitRegion.dstOffsets[1] = { (i32)Extent.width, (i32)Extent.height, 1 };
 
 		vkCmdBlitImage(CmdBuf, OffscreenImage.m_image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-			SwapChainImage.m_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+			TargetImage.m_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
 			1, &BlitRegion, VK_FILTER_LINEAR);
 
-		SwapChainImage.TransitionLayout(CmdBuf, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
+		TargetImage.TransitionLayout(CmdBuf, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
 
 		vkEndCommandBuffer(CmdBuf);
 	}
@@ -844,13 +844,13 @@ void PreBakedRenderer::RecordFallbackCopyCommandBuffers(WindowContext& WindowCon
 
 void PreBakedRenderer::RecordToneMappingCommandBuffers(WindowContext& WindowContext)
 {
-	int NumImages = WindowContext.m_pVulkanWindow->GetNumImages();
+	int NumImages = WindowContext.GetNumImages();
 	WindowContext.m_toneMappingCmdBufs.resize(NumImages);
 	m_vkCore.CreateCommandBuffers(NumImages, WindowContext.m_toneMappingCmdBufs.data());
 
 	for (int i = 0; i < NumImages; i++) {
 		VkCommandBuffer CmdBuf = WindowContext.m_toneMappingCmdBufs[i];
-		VulkanBaseImage& SwapChainImage = WindowContext.m_pVulkanWindow->GetSwapChainImage(i);
+		VulkanBaseImage& TargetImage = WindowContext.GetTargetImage(i);
 		VulkanTexture& OffscreenColorImage = WindowContext.m_offscreenImages[i].m_color;
 
 		BeginCommandBuffer(CmdBuf, VK_COMMAND_BUFFER_USAGE_SIMULTANEOUS_USE_BIT);
@@ -859,12 +859,12 @@ void PreBakedRenderer::RecordToneMappingCommandBuffers(WindowContext& WindowCont
 											VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
 											VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 
-        SwapChainImage.TransitionLayout(CmdBuf, 
+        TargetImage.TransitionLayout(CmdBuf, 
 										VK_IMAGE_LAYOUT_UNDEFINED, 
 										VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
 
-		m_vkCore.BeginDynamicRendering(CmdBuf, SwapChainImage.m_view, NULL, NULL, NULL, 
-									   &WindowContext.m_pVulkanWindow->GetSwapChainExtent());
+		m_vkCore.BeginDynamicRendering(CmdBuf, TargetImage.m_view, NULL, NULL, NULL, 
+									   &WindowContext.GetExtent());
         m_toneMappingPipeline.Bind(CmdBuf, WindowContext.m_toneMappingDescSets[i]);
 		m_toneMappingPipeline.RecordCommandBuffer(CmdBuf);
 
@@ -878,17 +878,17 @@ void PreBakedRenderer::RecordToneMappingCommandBuffers(WindowContext& WindowCont
 
 void PreBakedRenderer::RecordSwapChainColorToPresentCommandBuffers(WindowContext& WindowContext)
 {
-    int NumImages = WindowContext.m_pVulkanWindow->GetNumImages();
+    int NumImages = WindowContext.GetNumImages();
 	WindowContext.m_swapChainColorToPresentCmdBufs.resize(NumImages);
 	m_vkCore.CreateCommandBuffers(NumImages, WindowContext.m_swapChainColorToPresentCmdBufs.data());
 
 	for (int i = 0; i < NumImages; i++) {
 		VkCommandBuffer CmdBuf = WindowContext.m_swapChainColorToPresentCmdBufs[i];
-		VulkanBaseImage& SwapChainImage = WindowContext.m_pVulkanWindow->GetSwapChainImage(i);
+		VulkanBaseImage& TargetImage = WindowContext.GetTargetImage(i);
 
 		BeginCommandBuffer(CmdBuf, VK_COMMAND_BUFFER_USAGE_SIMULTANEOUS_USE_BIT);
 
-		SwapChainImage.TransitionLayout(CmdBuf,
+		TargetImage.TransitionLayout(CmdBuf,
 			VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
 			VK_IMAGE_LAYOUT_PRESENT_SRC_KHR);
 

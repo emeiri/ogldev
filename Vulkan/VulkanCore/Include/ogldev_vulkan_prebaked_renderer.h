@@ -60,6 +60,13 @@ struct MeshCmdBufs {
 
 
 struct WindowContext {
+
+    const VkExtent2D& GetExtent() const { return m_pVulkanWindow->GetSwapChainExtent(); }
+
+    int GetNumImages() const { return m_pVulkanWindow->GetNumImages(); }
+
+    VulkanBaseImage& GetTargetImage(int Index) const { return m_pVulkanWindow->GetSwapChainImage(Index); }
+
     VulkanWindow* m_pVulkanWindow = NULL;
 	std::vector<OffscreenImage> m_offscreenImages;
 	std::vector< std::vector<VulkanTexture > > m_shadowMaps;
