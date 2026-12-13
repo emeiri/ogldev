@@ -211,7 +211,7 @@ private:
 
 	void BeginRendering(VkCommandBuffer CmdBuf, VkImageView ImageView, VkImageView DepthView, const VkExtent2D& RenderExtent);
 
-	void UpdateGUI();
+	void UpdateGUI(u32 ImageIndex);
 
 	void UpdateUniformBuffers(WindowContext& WindowContext, int ImageIndex);
 

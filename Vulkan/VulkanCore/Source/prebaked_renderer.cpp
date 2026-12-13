@@ -288,7 +288,7 @@ void PreBakedRenderer::RenderWindow(WindowContext& WindowContext)
 
 	std::vector<VkCommandBuffer> SubmissionCmdBufs;
 
-    if ((&WindowContext == &m_mainWindowContext) && HasPanel()) {
+    if (m_showGui && (&WindowContext == &m_mainWindowContext) && HasPanel()) {
         AppendSceneCommandBuffers(m_panelContext, ImageIndex, SubmissionCmdBufs);
         SubmissionCmdBufs.push_back(m_panelContext.m_swapChainColorToPresentCmdBufs[ImageIndex]);
     }
@@ -296,7 +296,7 @@ void PreBakedRenderer::RenderWindow(WindowContext& WindowContext)
 	AppendSceneCommandBuffers(WindowContext, ImageIndex, SubmissionCmdBufs);
 
 	if (m_showGui && &WindowContext == &m_mainWindowContext) {
-		UpdateGUI();
+		UpdateGUI(ImageIndex);
 		VkCommandBuffer ImGUICmdBuf = m_imGUIRenderer.PrepareCommandBuffer(ImageIndex);
 		SubmissionCmdBufs.push_back(ImGUICmdBuf);
 	} else {
@@ -1008,7 +1008,7 @@ void PreBakedRenderer::BeginRendering(VkCommandBuffer CmdBuf, VkImageView ImageV
 }
 
 
-void PreBakedRenderer::UpdateGUI()
+void PreBakedRenderer::UpdateGUI(u32 ImageIndex)
 {
 	ImGuiIO& io = ImGui::GetIO();
 
@@ -1094,11 +1094,17 @@ void PreBakedRenderer::UpdateGUI()
 
 		ImGui::PopID();
 	}
-    
+  
     ImGui::Checkbox("Enable Tone Mapping", &m_enableToneMapping);
 	ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
 
 	ImGui::End();
+
+	if (HasPanel()) {
+		ImGui::Begin("Panel Window", NULL, ImGuiWindowFlags_AlwaysAutoResize);
+		ImGui::Image((ImTextureID)m_panelContext.m_imGUITextureIDs[ImageIndex], ImVec2((float)m_panelExtent.width, (float)m_panelExtent.height));
+		ImGui::End();
+	}
 
 	ImGui::Render();
 }
