@@ -37,11 +37,12 @@
 
 namespace OgldevVK {
 
+#define NO_PANEL_ID -1
+
 enum VIEW_TARGET {
 	VIEW_TARGET_WINDOW,       // a window's swapchain
 	VIEW_TARGET_IMGUI_PANEL   // m_viewImages, sampled by ImGui (Tutorial36)
 };
-
 
 struct ModelContext {
 	std::vector<VkDescriptorSet> m_descSets;
@@ -149,7 +150,7 @@ public:
 
 	void Init(const std::string& AssetPath);
 
-    void AddPanel(int Width, int Height);
+    void AddPanel(u32 Width, u32 Height);
 
 	virtual void Key(GLFWwindow* pWindow, int Key, int Scancode, int Action, int Mods);
 
@@ -163,13 +164,8 @@ public:
 
 private:
 
-	void InitDefaultCamera();
-
 	void InitCameraFromModel();
 
-	void DefaultCreateCameraPers();
-
-	void DefaultCreateCameraPers(float FOV, float zNear, float zFar);
 
 	void CreateCommandBuffers(WindowContext& WindowContext);
 
@@ -220,14 +216,13 @@ private:
 	void RenderWindow(WindowContext& WindowContext);
     void AppendSceneCommandBuffers(WindowContext& WindowContext, u32 ImageIndex, std::vector<VkCommandBuffer>& CmdBufs);
 
-    bool HasPanel() const { return m_panelExtent.width > 0 && m_panelExtent.height > 0; }
-
+    bool m_isInitialized = false;
 	GLFWwindow* m_pWindow = NULL;
 	GLFWwindow* m_pWindow2 = NULL;
-    VkExtent2D m_panelExtent = { 0, 0 };
     WindowContext m_mainWindowContext;
     WindowContext m_secondaryWindowContext;
-    WindowContext m_panelContext;
+    std::vector<WindowContext> m_panels;
+	std::vector<VkExtent2D> m_panelExtents;
 	VulkanCore m_vkCore;
 	VkModel* m_pModel = NULL;
 	std::vector<ModelDesc> m_modelDescs = std::vector<ModelDesc>(1);
@@ -242,7 +237,6 @@ private:
 	LightingProgram m_pbrPipelines[NUM_LIGHTING_MODES];
     ToneMappingProgram m_toneMappingPipeline;    
 	ShadowProgram m_shadowProgram;
-	GLMCameraFirstPerson m_defaultCameraPers;
 	ImGUIRenderer m_imGUIRenderer;
 	struct {
         int m_width = 0;
@@ -257,8 +251,8 @@ private:
 	bool m_showGui = false;
 	bool m_isPBR = true;
     bool m_enableToneMapping = true;
-    bool m_isPanelHovered = false;
-    bool m_panelOwnsMouse = false;
+	int m_hoveredPanelId = NO_PANEL_ID;
+    int m_mouseOwningPanelId = NO_PANEL_ID;
 	LIGHTING_MODE m_lightingMode = LIGHTING_MODE_FULL;
 	std::string m_appName;
 	GameCallbacks* m_pGameCallbacks = NULL;

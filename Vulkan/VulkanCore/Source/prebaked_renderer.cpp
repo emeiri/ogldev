@@ -39,6 +39,14 @@ namespace OgldevVK {
 
 VkFormat OffscreenColorFormat = VK_FORMAT_R16G16B16A16_SFLOAT;
 
+static void InitCameraForView(GLMCameraFirstPerson& Cam, const GLMCameraFirstPerson& Src, float Width, float Height)
+{
+	Cam = Src;
+	PersProjInfo Info = Cam.GetPersProjInfo();
+	Info.Width = Width;
+	Info.Height = Height;
+	Cam.Init(Cam.GetPosition(), Cam.GetTarget(), Cam.GetUp(), Info);
+}
 
 void WindowContext::Init(VulkanCore& vkCore, VIEW_TARGET ViewTarget, VulkanWindow* pVulkanWindow, const VkExtent2D& Extent)
 {
@@ -175,8 +183,8 @@ PreBakedRenderer::~PreBakedRenderer()
         m_secondaryWindowContext.Destroy(m_vkCore);
     }
 
-    if (HasPanel()) {
-        m_panelContext.Destroy(m_vkCore);
+    for (WindowContext& Panel : m_panels) {
+        Panel.Destroy(m_vkCore);
     }
 
 	m_imGUIRenderer.Destroy();
@@ -235,8 +243,9 @@ void PreBakedRenderer::Init(const std::string& AssetPath)
 		m_secondaryWindowContext.Init(m_vkCore, VIEW_TARGET_WINDOW, pVulkanWindow, {});
     } 
 	
-	if (HasPanel()) {
-        m_panelContext.Init(m_vkCore, VIEW_TARGET_IMGUI_PANEL, m_vkCore.GetMainWindow(), m_panelExtent);
+    for (int i = 0; i < (int)m_panelExtents.size(); i++) {
+        WindowContext& PanelContext = m_panels[i];
+        PanelContext.Init(m_vkCore, VIEW_TARGET_IMGUI_PANEL, m_vkCore.GetMainWindow(), m_panelExtents[i]);
     }
 
 	LoadPBRTextures();
@@ -246,7 +255,6 @@ void PreBakedRenderer::Init(const std::string& AssetPath)
 	m_vkCore.CreateCommandBuffers(1, &m_utilCmdBuf);
 	CreatePipelines();
 
-	InitDefaultCamera();
 	CreateMesh(AssetPath);
 	InitCameraFromModel();
     
@@ -256,8 +264,8 @@ void PreBakedRenderer::Init(const std::string& AssetPath)
         CreateWindowContext(m_secondaryWindowContext);
     }
 
-    if (HasPanel()) {
-        CreateWindowContext(m_panelContext);
+    for (WindowContext& PanelContext : m_panels) {
+        CreateWindowContext(PanelContext);
     }
 
     // The object is ready to receive callbacks
@@ -271,42 +279,47 @@ void PreBakedRenderer::Init(const std::string& AssetPath)
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigWindowsMoveFromTitleBarOnly = true; // Tutorial36: Prevent ImGui from moving when clicking on the panel window
 
-    if (HasPanel()) {
-        m_panelContext.RegisterWithImGui();
+    for (WindowContext& PanelContext : m_panels) {
+        PanelContext.RegisterWithImGui();
     }
+
+    m_isInitialized = true;
 }
 
 
-void PreBakedRenderer::AddPanel(int Width, int Height)
+void PreBakedRenderer::AddPanel(u32 Width, u32 Height)
 {
-    m_panelExtent.width = Width;
-    m_panelExtent.height = Height;
+	assert(!m_isInitialized); // Must be called before Init()
+    m_panelExtents.push_back({ Width, Height });
+    m_panels.push_back(WindowContext());
 }
 
 
-void PreBakedRenderer::RenderWindow(WindowContext& WindowContext)
+void PreBakedRenderer::RenderWindow(WindowContext& WinContext)
 {
-	u32 ImageIndex = WindowContext.m_pVulkanWindow->GetQueue()->AcquireNextImage();
+	u32 ImageIndex = WinContext.m_pVulkanWindow->GetQueue()->AcquireNextImage();
 
 	std::vector<VkCommandBuffer> SubmissionCmdBufs;
 
-    if (m_showGui && (&WindowContext == &m_mainWindowContext) && HasPanel()) {
-        AppendSceneCommandBuffers(m_panelContext, ImageIndex, SubmissionCmdBufs);
-        SubmissionCmdBufs.push_back(m_panelContext.m_swapChainColorToPresentCmdBufs[ImageIndex]);
+    if (m_showGui && (&WinContext == &m_mainWindowContext)) {
+		for (WindowContext& PanelContext : m_panels) {
+            AppendSceneCommandBuffers(PanelContext, ImageIndex, SubmissionCmdBufs);
+            SubmissionCmdBufs.push_back(PanelContext.m_swapChainColorToPresentCmdBufs[ImageIndex]);
+        }
     }
 
-	AppendSceneCommandBuffers(WindowContext, ImageIndex, SubmissionCmdBufs);
+	AppendSceneCommandBuffers(WinContext, ImageIndex, SubmissionCmdBufs);
 
-	if (m_showGui && &WindowContext == &m_mainWindowContext) {
+	if (m_showGui && &WinContext == &m_mainWindowContext) {
 		UpdateGUI(ImageIndex);
 		VkCommandBuffer ImGUICmdBuf = m_imGUIRenderer.PrepareCommandBuffer(ImageIndex);
 		SubmissionCmdBufs.push_back(ImGUICmdBuf);
 	} else {
-		SubmissionCmdBufs.push_back(WindowContext.m_swapChainColorToPresentCmdBufs[ImageIndex]);
+		SubmissionCmdBufs.push_back(WinContext.m_swapChainColorToPresentCmdBufs[ImageIndex]);
 	}
 
-	WindowContext.m_pVulkanWindow->GetQueue()->SubmitAsync(SubmissionCmdBufs);
-	WindowContext.m_pVulkanWindow->GetQueue()->Present(ImageIndex);
+	WinContext.m_pVulkanWindow->GetQueue()->SubmitAsync(SubmissionCmdBufs);
+	WinContext.m_pVulkanWindow->GetQueue()->Present(ImageIndex);
 }
 
 
@@ -344,7 +357,7 @@ void PreBakedRenderer::Key(GLFWwindow* pWindow, int Key, int Scancode, int Actio
 		if (Press) {
 			m_showGui = !m_showGui;
             if (!m_showGui) {
-                m_isPanelHovered = false;
+                m_hoveredPanelId = NO_PANEL_ID;
             }
 		}
 		break;
@@ -371,8 +384,8 @@ void PreBakedRenderer::Key(GLFWwindow* pWindow, int Key, int Scancode, int Actio
 	}
 
 	if (!Handled) {
-		if (m_isPanelHovered) {
-			Handled = GLFWCameraHandler(m_panelContext.m_gameCamera.m_movement, Key, Action, Mods);
+		if (m_hoveredPanelId != NO_PANEL_ID) {
+			Handled = GLFWCameraHandler(m_panels[m_hoveredPanelId].m_gameCamera.m_movement, Key, Action, Mods);
 		} else if (pWindow == m_pWindow) {
             Handled = GLFWCameraHandler(m_mainWindowContext.m_gameCamera.m_movement, Key, Action, Mods);
         } else if (pWindow == m_pWindow2) {
@@ -388,8 +401,10 @@ void PreBakedRenderer::Key(GLFWwindow* pWindow, int Key, int Scancode, int Actio
 
 void PreBakedRenderer::MouseMove(GLFWwindow* pWindow, double x, double y)
 {
-	if (m_isPanelHovered || m_panelOwnsMouse) {
-		m_panelContext.m_gameCamera.SetMousePos((float)x, (float)y);
+    int TargetPanelId = (m_mouseOwningPanelId != NO_PANEL_ID) ? m_mouseOwningPanelId : m_hoveredPanelId;
+
+	if (TargetPanelId != NO_PANEL_ID) {
+		m_panels[TargetPanelId].m_gameCamera.SetMousePos((float)x, (float)y);
 	} else if (pWindow == m_pWindow) {
         m_mainWindowContext.m_gameCamera.SetMousePos((float)x, (float)y);
     } else if (pWindow == m_pWindow2) {
@@ -400,17 +415,17 @@ void PreBakedRenderer::MouseMove(GLFWwindow* pWindow, double x, double y)
 
 void PreBakedRenderer::MouseButton(GLFWwindow* pWindow, int Button, int Action, int Mods)
 {
-    if (m_panelOwnsMouse && (Action == GLFW_RELEASE)) {
-        m_panelContext.m_gameCamera.HandleMouseButton(Button, Action, Mods);
-        m_panelOwnsMouse = false;
+	if ((m_mouseOwningPanelId != NO_PANEL_ID) && (Action == GLFW_RELEASE)) {
+        m_panels[m_mouseOwningPanelId].m_gameCamera.HandleMouseButton(Button, Action, Mods);
+        m_mouseOwningPanelId = NO_PANEL_ID;
         return;
     }
 
-	if (m_isPanelHovered) {
+	if (m_hoveredPanelId != NO_PANEL_ID) {
 		if (Action == GLFW_PRESS) {
-			m_panelOwnsMouse = true;
+			m_mouseOwningPanelId = m_hoveredPanelId;
 		}
-		m_panelContext.m_gameCamera.HandleMouseButton(Button, Action, Mods);
+		m_panels[m_hoveredPanelId].m_gameCamera.HandleMouseButton(Button, Action, Mods);
 	}
 
 	if (m_showGui && IsMouseControlledByImGUI()) {
@@ -469,8 +484,8 @@ void PreBakedRenderer::UpdateCameras(float dt)
 		m_secondaryWindowContext.m_gameCamera.Update(dt);
 	}
 
-    if (HasPanel()) {
-        m_panelContext.m_gameCamera.Update(dt);
+    for (WindowContext& PanelContext : m_panels) {
+        PanelContext.m_gameCamera.Update(dt);
     }
 }
 
@@ -489,43 +504,46 @@ void PreBakedRenderer::RenderScenes()
 }
 
 
-void PreBakedRenderer::InitDefaultCamera()
+void PreBakedRenderer::InitCameraFromModel()
 {
 	glm::vec3 DefaultPos(0.0f, 0.0f, -5.0f);
 	glm::vec3 DefaultTarget(0.0f, 0.0f, 1.0f);
 	glm::vec3 DefaultUp(0.0f, 1.0f, 0.0f);
 	PersProjInfo DefaultPersProj;
-	DefaultPersProj.Width = (float)m_windowSize[0].m_width;
-	DefaultPersProj.Height = (float)m_windowSize[0].m_height;
 	DefaultPersProj.FOV = 45.0f;
 	DefaultPersProj.zNear = 0.1f;
 	DefaultPersProj.zFar = 1000.0f;
-	m_defaultCameraPers.Init(DefaultPos, DefaultTarget, DefaultUp, DefaultPersProj);
-}
 
-
-void PreBakedRenderer::InitCameraFromModel()
-{
 	if (m_pModel->GetCameras().size() == 0) {
 		printf("No cameras found in the model, using default camera\n");
-		m_mainWindowContext.m_gameCamera = m_defaultCameraPers;
+		DefaultPersProj.Width = (float)m_windowSize[0].m_width;
+		DefaultPersProj.Height = (float)m_windowSize[0].m_height;
+		m_mainWindowContext.m_gameCamera.Init(DefaultPos, DefaultTarget, DefaultUp, DefaultPersProj);
 
         if (m_pWindow2) {
-            m_secondaryWindowContext.m_gameCamera = m_defaultCameraPers;
+			DefaultPersProj.Width = (float)m_windowSize[1].m_width;
+			DefaultPersProj.Height = (float)m_windowSize[1].m_height;
+            m_secondaryWindowContext.m_gameCamera.Init(DefaultPos, DefaultTarget, DefaultUp, DefaultPersProj);
         }
 
-        if (HasPanel()) {
-            m_panelContext.m_gameCamera = m_defaultCameraPers;
+        for (int i = 0; i < (int)m_panels.size(); i++) {
+            WindowContext& PanelContext = m_panels[i];
+			DefaultPersProj.Width = (float)m_panelExtents[i].width;
+			DefaultPersProj.Height = (float)m_panelExtents[i].height;
+            PanelContext.m_gameCamera.Init(DefaultPos, DefaultTarget, DefaultUp, DefaultPersProj);
         }
 	} else {
-		m_mainWindowContext.m_gameCamera = m_pModel->GetCameras()[0];
+        InitCameraForView(m_mainWindowContext.m_gameCamera, m_pModel->GetCameras()[0], 
+						 (float)m_windowSize[0].m_width, (float)m_windowSize[0].m_height);
 
         if (m_pWindow2) {
-            m_secondaryWindowContext.m_gameCamera = m_pModel->GetCameras()[0];
+            InitCameraForView(m_secondaryWindowContext.m_gameCamera, m_pModel->GetCameras()[0], 
+							 (float)m_windowSize[1].m_width, (float)m_windowSize[1].m_height);
         }
 
-        if (HasPanel()) {
-            m_panelContext.m_gameCamera = m_pModel->GetCameras()[0];
+        for (int i = 0; i < (int)m_panels.size(); i++) {
+            InitCameraForView(m_panels[i].m_gameCamera, m_pModel->GetCameras()[0],
+						     (float)m_panelExtents[i].width, (float)m_panelExtents[i].height);
         }
 	}
 }
@@ -570,7 +588,7 @@ void PreBakedRenderer::CreateDescriptorPool()
 		StorageImageCount + // +1 for the global texture array descriptor set
 		StorageImageCount; // +1 for the skybox descriptor set
 
-	int NumContexts = 1 + (m_pWindow2 ? 1 : 0) + (HasPanel() ? 1 : 0);
+	int NumContexts = 1 + (m_pWindow2 ? 1 : 0) + (int)m_panels.size();
 	StorageImageCount *= NumContexts;  
 	MaxSets *= NumContexts;
 
@@ -1122,11 +1140,16 @@ void PreBakedRenderer::UpdateGUI(u32 ImageIndex)
 
 	ImGui::End();
 
-	if (HasPanel()) {
-        ImVec2 PanelSize = ImVec2((float)m_panelExtent.width, (float)m_panelExtent.height);
-		ImGui::Begin("Panel Window", NULL, ImGuiWindowFlags_AlwaysAutoResize);
-		ImGui::Image((ImTextureID)m_panelContext.m_imGUITextureIDs[ImageIndex], PanelSize);
-		m_isPanelHovered = ImGui::IsItemHovered();  // input goes to the panel camera while the image is hovered
+    m_hoveredPanelId = NO_PANEL_ID;
+
+    for (int i = 0; i < (int)m_panels.size(); i++) {
+        ImVec2 PanelSize = ImVec2((float)m_panelExtents[i].width, (float)m_panelExtents[i].height);
+        std::string PanelTitle = "Panel Window " + std::to_string(i + 1);
+		ImGui::Begin(PanelTitle.c_str(), NULL, ImGuiWindowFlags_AlwaysAutoResize);
+		ImGui::Image((ImTextureID)m_panels[i].m_imGUITextureIDs[ImageIndex], PanelSize);
+		if (ImGui::IsItemHovered()) {
+			m_hoveredPanelId = i;  // input goes to the panel camera while the image is hovered
+		}
 		ImGui::End();
 	}
 
