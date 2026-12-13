@@ -16,7 +16,7 @@
 	along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 	Vulkan For Beginners - 
-		Tutorial #33: Offscreen Rendering (Parts 1 & 2)
+		Tutorial #33-34: Offscreen Rendering (Parts 1 & 2)
 */
 
 #include <array>
@@ -55,7 +55,7 @@
 
 #define BIG_TEXTURE_ARRAY_BINDING 0
 
-#define APP_NAME "Tutorial 33"
+#define APP_NAME "Tutorials 33/34"
 
 struct ModelContext {
 	OgldevVK::VkModel* m_pModel = NULL;
