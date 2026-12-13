@@ -37,6 +37,12 @@
 
 namespace OgldevVK {
 
+enum VIEW_TARGET {
+	VIEW_TARGET_WINDOW,       // a window's swapchain
+	VIEW_TARGET_IMGUI_PANEL   // m_viewImages, sampled by ImGui (Tutorial36)
+};
+
+
 struct ModelContext {
 	std::vector<VkDescriptorSet> m_descSets;
 	std::vector<BufferAndMemory> m_uniformBuffersVS;
@@ -54,21 +60,43 @@ struct ModelContext {
 	}
 };
 
+
 struct MeshCmdBufs {
 	std::vector<VkCommandBuffer> m_cbs; // Size: m_numImages
 };
 
 
-struct WindowContext {
+class WindowContext {
 
-    const VkExtent2D& GetExtent() const { return m_pVulkanWindow->GetSwapChainExtent(); }
+public:
+
+	void Init(VulkanCore& vkCore, VIEW_TARGET ViewTarget, VulkanWindow* pVulkanWindow, const VkExtent2D& Extent);
+
+	void Destroy(VulkanCore& vkCore);
+
+    const VkExtent2D& GetExtent() const { 
+        if (m_viewTarget == VIEW_TARGET_IMGUI_PANEL) {
+            return m_extent;
+		} else {
+			return m_pVulkanWindow->GetSwapChainExtent();
+        }
+    }
 
     int GetNumImages() const { return m_pVulkanWindow->GetNumImages(); }
 
-    VulkanBaseImage& GetTargetImage(int Index) const { return m_pVulkanWindow->GetSwapChainImage(Index); }
+    VulkanBaseImage& GetTargetImage(int Index) {
+        if (m_viewTarget == VIEW_TARGET_IMGUI_PANEL) {
+            return m_viewImages[Index];
+        } else {
+            return m_pVulkanWindow->GetSwapChainImage(Index);
+        }
+	}
+
+    VIEW_TARGET GetViewTarget() const { return m_viewTarget; }
 
     VulkanWindow* m_pVulkanWindow = NULL;
 	std::vector<OffscreenImage> m_offscreenImages;
+	std::vector<VulkanTexture> m_viewImages;
 	std::vector< std::vector<VulkanTexture > > m_shadowMaps;
 	std::vector<BufferAndMemory> m_uniformBuffersLightTransforms;
 	ModelContext m_modelContext;
@@ -82,7 +110,10 @@ struct WindowContext {
 	SkyboxHDR m_skybox;
 	GLMCameraFirstPerson m_gameCamera;
 
-	void Destroy(VulkanCore& vkCore);
+private:
+
+    VIEW_TARGET m_viewTarget = VIEW_TARGET_WINDOW;
+    VkExtent2D m_extent = { 0, 0 };
 };
 
 
@@ -113,6 +144,8 @@ public:
 	~PreBakedRenderer();
 
 	void Init(const std::string& AssetPath);
+
+    void AddPanel(int Width, int Height);
 
 	virtual void Key(GLFWwindow* pWindow, int Key, int Scancode, int Action, int Mods);
 
@@ -182,10 +215,14 @@ private:
 	void RenderScenes();
 	void RenderScene(WindowContext& WindowContext);
 
+    bool HasPanel() const { return m_panelExtent.width > 0 && m_panelExtent.height > 0; }
+
 	GLFWwindow* m_pWindow = NULL;
 	GLFWwindow* m_pWindow2 = NULL;
+    VkExtent2D m_panelExtent = { 0, 0 };
     WindowContext m_mainWindowContext;
     WindowContext m_secondaryWindowContext;
+    WindowContext m_panelContext;
 	VulkanCore m_vkCore;
 	VkModel* m_pModel = NULL;
 	std::vector<ModelDesc> m_modelDescs = std::vector<ModelDesc>(1);

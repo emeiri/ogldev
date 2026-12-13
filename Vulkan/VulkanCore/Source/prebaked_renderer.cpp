@@ -40,6 +40,31 @@ namespace OgldevVK {
 VkFormat OffscreenColorFormat = VK_FORMAT_R16G16B16A16_SFLOAT;
 
 
+void WindowContext::Init(VulkanCore& vkCore, VIEW_TARGET ViewTarget, VulkanWindow* pVulkanWindow, const VkExtent2D& Extent)
+{
+    m_viewTarget = ViewTarget;
+    m_pVulkanWindow = pVulkanWindow;
+    m_extent = Extent;
+    if (m_viewTarget == VIEW_TARGET_IMGUI_PANEL) {
+        printf("WindowContext: IMGUI panel extent: %d x %d\n", m_extent.width, m_extent.height);
+    } else {
+        printf("WindowContext: window extent: %d x %d\n", m_pVulkanWindow->GetSwapChainExtent().width,
+            m_pVulkanWindow->GetSwapChainExtent().height);
+    }
+
+	if (m_viewTarget == VIEW_TARGET_IMGUI_PANEL) {
+		VkImageUsageFlags ColorUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+		VkFormat ColorFormat = pVulkanWindow->GetSwapChainFormat();
+
+		m_viewImages.resize(m_pVulkanWindow->GetNumImages());
+
+		for (int i = 0; i < (int)m_viewImages.size(); i++) {
+			vkCore.CreateTexture(m_viewImages[i], Extent.width, Extent.height, ColorUsage, ColorFormat, false);
+		}
+	}
+}
+
+
 void WindowContext::Destroy(VulkanCore& vkCore)
 {
 	for (MeshCmdBufs& v : m_lightPassCmdBufs) {
@@ -69,6 +94,10 @@ void WindowContext::Destroy(VulkanCore& vkCore)
 	m_skybox.Destroy();
 
 	m_modelContext.Destroy(vkCore.GetDevice());
+
+    for (VulkanTexture& Tex : m_viewImages) {
+        Tex.Destroy(vkCore.GetDevice());
+    }
 
 	for (int i = 0; i < (int)m_offscreenImages.size(); i++) {
 		m_offscreenImages[i].Destroy(vkCore.GetDevice());
@@ -124,8 +153,13 @@ PreBakedRenderer::~PreBakedRenderer()
 	m_imGUIRenderer.Destroy();
 
     m_mainWindowContext.Destroy(m_vkCore);
+    
     if (m_pWindow2) {
         m_secondaryWindowContext.Destroy(m_vkCore);
+    }
+
+    if (HasPanel()) {
+        m_panelContext.Destroy(m_vkCore);
     }
 
     delete m_pModel;
@@ -172,16 +206,19 @@ void PreBakedRenderer::Init(const std::string& AssetPath)
 	m_vkCore.Init(m_appName.c_str(), m_pWindow, (InitFlags)(OGLDEV_VK_INIT_COMPUTE_ENABLED));
 	m_device = m_vkCore.GetDevice();
 
-    m_mainWindowContext.m_pVulkanWindow = m_vkCore.GetMainWindow();
+	m_mainWindowContext.Init(m_vkCore, VIEW_TARGET_WINDOW, m_vkCore.GetMainWindow(), {});
 
 	if (m_pWindow2) {
 		OgldevVK::VulkanWindow* pVulkanWindow = m_vkCore.AddWindow(m_pWindow2);
 		printf("Secondary window added, swap chain format: %d\n", (int)pVulkanWindow->GetSwapChainFormat());
-		printf("Secondary window swap chain extent: %d x %d\n", pVulkanWindow->GetSwapChainExtent().width,
-			   pVulkanWindow->GetSwapChainExtent().height);
 		printf("Secondary window num images: %d\n", pVulkanWindow->GetNumImages());
-        m_secondaryWindowContext.m_pVulkanWindow = pVulkanWindow;
-	}
+
+		m_secondaryWindowContext.Init(m_vkCore, VIEW_TARGET_WINDOW, pVulkanWindow, {});
+    } 
+	
+	if (HasPanel()) {
+        m_panelContext.Init(m_vkCore, VIEW_TARGET_IMGUI_PANEL, m_vkCore.GetMainWindow(), m_panelExtent);
+    }
 
 	LoadPBRTextures();
 	CreateShaders();
@@ -195,8 +232,13 @@ void PreBakedRenderer::Init(const std::string& AssetPath)
 	InitCameraFromModel();
     
 	CreateWindowContext(m_mainWindowContext);
+
     if (m_pWindow2) {
         CreateWindowContext(m_secondaryWindowContext);
+    }
+
+    if (HasPanel()) {
+        CreateWindowContext(m_panelContext);
     }
 
     // The object is ready to receive callbacks
@@ -207,6 +249,13 @@ void PreBakedRenderer::Init(const std::string& AssetPath)
     }
 
 	m_imGUIRenderer.Init(&m_vkCore);
+}
+
+
+void PreBakedRenderer::AddPanel(int Width, int Height)
+{
+    m_panelExtent.width = Width;
+    m_panelExtent.height = Height;
 }
 
 
@@ -359,9 +408,14 @@ void PreBakedRenderer::Execute()
 void PreBakedRenderer::UpdateCameras(float dt)
 {
 	m_mainWindowContext.m_gameCamera.Update(dt);
+
 	if (m_pWindow2) {
 		m_secondaryWindowContext.m_gameCamera.Update(dt);
 	}
+
+    if (HasPanel()) {
+        m_panelContext.m_gameCamera.Update(dt);
+    }
 }
 
 
@@ -403,11 +457,19 @@ void PreBakedRenderer::InitCameraFromModel()
         if (m_pWindow2) {
             m_secondaryWindowContext.m_gameCamera = m_defaultCameraPers;
         }
+
+        if (HasPanel()) {
+            m_panelContext.m_gameCamera = m_defaultCameraPers;
+        }
 	} else {
 		m_mainWindowContext.m_gameCamera = m_pModel->GetCameras()[0];
 
         if (m_pWindow2) {
             m_secondaryWindowContext.m_gameCamera = m_pModel->GetCameras()[0];
+        }
+
+        if (HasPanel()) {
+            m_panelContext.m_gameCamera = m_pModel->GetCameras()[0];
         }
 	}
 }
@@ -452,10 +514,9 @@ void PreBakedRenderer::CreateDescriptorPool()
 		StorageImageCount + // +1 for the global texture array descriptor set
 		StorageImageCount; // +1 for the skybox descriptor set
 
-    if (m_pWindow2) {
-		StorageImageCount *= 2;
-		MaxSets *= 2;
-    }
+	int NumContexts = 1 + (m_pWindow2 ? 1 : 0) + (HasPanel() ? 1 : 0);
+	StorageImageCount *= NumContexts;  
+	MaxSets *= NumContexts;
 
 	m_descPool = m_vkCore.CreateDescPool(TextureCount, UniformBufferCount, StorageBufferCount, StorageImageCount, MaxSets);
 }
@@ -882,15 +943,16 @@ void PreBakedRenderer::RecordSwapChainColorToPresentCommandBuffers(WindowContext
 	WindowContext.m_swapChainColorToPresentCmdBufs.resize(NumImages);
 	m_vkCore.CreateCommandBuffers(NumImages, WindowContext.m_swapChainColorToPresentCmdBufs.data());
 
+    bool IsPanel = WindowContext.GetViewTarget() == VIEW_TARGET_IMGUI_PANEL;
+    VkImageLayout TargetLayout = IsPanel ? VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL : VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+
 	for (int i = 0; i < NumImages; i++) {
 		VkCommandBuffer CmdBuf = WindowContext.m_swapChainColorToPresentCmdBufs[i];
 		VulkanBaseImage& TargetImage = WindowContext.GetTargetImage(i);
 
 		BeginCommandBuffer(CmdBuf, VK_COMMAND_BUFFER_USAGE_SIMULTANEOUS_USE_BIT);
 
-		TargetImage.TransitionLayout(CmdBuf,
-			VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-			VK_IMAGE_LAYOUT_PRESENT_SRC_KHR);
+		TargetImage.TransitionLayout(CmdBuf, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, TargetLayout);
 
 		VkResult res = vkEndCommandBuffer(CmdBuf);
 		CHECK_VK_RESULT(res, "Failed to record transition command buffer\n");

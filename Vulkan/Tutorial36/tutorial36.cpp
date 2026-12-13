@@ -22,6 +22,8 @@
 
 #define WINDOW_WIDTH 2560
 #define WINDOW_HEIGHT 1440
+#define PANEL_WIDTH 960
+#define PANEL_HEIGHT 540
 
 #define APP_NAME "Vulkan Multiple IMGUI Windows"
 
@@ -60,6 +62,7 @@ public:
         //std::string AssetPath = "G:/Models/Sketchfab/wizards_triplet_towers.glb";
       //  std::string AssetPath = "G:/Models/Sketchfab/blood_pool__location.glb";// lots of z fights
 
+        m_renderer.AddPanel(PANEL_WIDTH, PANEL_HEIGHT);
         m_renderer.Init(AssetPath);
     }
 
