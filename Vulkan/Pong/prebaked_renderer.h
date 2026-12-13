@@ -92,10 +92,6 @@ private:
 
 	void InitCameraFromModel();
 
-	void DefaultCreateCameraPers();
-
-	void DefaultCreateCameraPers(float FOV, float zNear, float zFar);
-
 	void CreateCommandBuffers();
 
 	void CreateDescriptorPool();
